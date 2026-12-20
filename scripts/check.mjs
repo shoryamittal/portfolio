@@ -23,10 +23,15 @@ for (const link of links) {
 }
 const pdf = readFileSync(resolve(publicDir, 'Shorya_Mittal_Resume.pdf'));
 assert.equal(pdf.subarray(0, 4).toString(), '%PDF', 'Invalid resume PDF');
-const syntax = spawnSync(process.execPath, ['--check', resolve(publicDir, 'script.js')], { encoding: 'utf8' });
-assert.equal(syntax.status, 0, syntax.stderr || 'JavaScript syntax check failed');
-const js = readFileSync(resolve(publicDir, 'script.js'), 'utf8');
-for (const match of html.matchAll(/data-project="([^"]+)"/g)) {
-  assert.ok(js.includes(`${match[1]}:{`), `Missing project notes: ${match[1]}`);
+
+assert.ok(readFileSync(resolve(publicDir, 'Shorya-Mittal.pdf')).equals(pdf), 'Keep the legacy PDF link current');
+assert.equal([...html.matchAll(/<article\b/g)].length, 5);
+assert.equal([...html.matchAll(/download="Shorya-Mittal.pdf"/g)].length, 2);
+for (const file of ['interactions.js','cinepulse/app.js','cinepulse/copilot_engine.js']) {
+ const syntax = spawnSync(process.execPath, ['--check', resolve(publicDir,file)], {encoding:'utf8'});
+ assert.equal(syntax.status, 0, syntax.stderr || 'JavaScript syntax check failed');
 }
+const catalog = JSON.parse(readFileSync(resolve(publicDir,'cinepulse/catalog.json'),'utf8'));
+assert.equal(catalog.length,50);
+for (const name of ['explorer.jpg','studio.jpg','forecast.jpg','cinepulse/index.html']) assert.ok(existsSync(resolve(publicDir,name)));
 console.log('Portfolio checks passed. Ready to publish public/ on Render.');
