@@ -194,3 +194,15 @@ figure{width:66%;max-width:238px;padding:9px 9px 0}figure:before{height:26px;top
 .bio .intro {font-size:clamp(17px,1.65vw,23px);letter-spacing:-.025em;margin-bottom:16px}
 .bio .degree {font-size:clamp(14px,1.16vw,16px);margin-top:22px;color:#60584f}
 @media(max-width:760px){.bio .degree{margin-top:17px}.bio .intro{margin-bottom:10px}}
+
+.experience{display:grid;grid-template-columns:40% 1fr;border-top:1px solid var(--line);padding:46px 0}
+.experience .tenure{color:#a43b20;font-size:15px;font-weight:600}
+.experience h3{margin:10px 0 4px}
+.experience strong{font-size:18px}
+.experience p{margin:12px 0 0;max-width:57ch;text-wrap:pretty}
+@media(max-width:760px){
+ .experience{grid-template-columns:1fr;gap:18px;padding:26px 0 30px}
+ .experience .tenure{font-size:14px}
+ .experience strong{font-size:16px}
+ .experience h3{font-size:30px;margin:7px 0 2px}
+}
