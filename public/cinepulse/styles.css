@@ -2704,3 +2704,19 @@ body.light-theme .avatar {
 .main-viewport{width:100%;padding:15px}.header-left h1{font-size:23px}.header-right{max-width:100%;flex-wrap:wrap}
 .top-header{gap:12px;margin-bottom:18px}.chart-card{padding:16px}.header-sub{overflow-wrap:anywhere}
 }
+
+.trend-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.trend-tools [hidden]{display:none}
+.trend-tools .timeframe-select{display:block}
+.trend-tools .btn,.trend-tools select{min-height:42px;text-decoration:none}
+.trend-tools label{position:relative}
+.trend-tools label input{display:block;position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.trend-tools label:focus-within{outline:2px solid currentColor}
+.trend-text{font-size:13px;line-height:1.5;margin:6px 0}
+@media(max-width:600px){
+.simulator-layout{grid-template-columns:minmax(0,1fr)}
+.simulator-card{padding:16px;min-width:0}
+.sim-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sim-stat-box{padding:10px;min-width:0}
+.sim-stat-box strong{font-size:16px;overflow-wrap:anywhere}
+}

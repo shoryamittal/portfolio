@@ -223,7 +223,7 @@ class CinePulseCopilot {
     return {
       title: "💡 CinePulse Strategic Intelligence Briefing",
       text: `
-        <p>I am your <strong>CinePulse Studio Copilot</strong>. I synthesize real-time viewing velocity, financial return on capital, subscriber churn risk, and advertising yields across your 50,000 titles.</p>
+        <p>I am your <strong>CinePulse Studio Copilot</strong>. I synthesize sample viewing velocity, financial return on capital, subscriber churn risk, and advertising yields across the 50 sample titles.</p>
         
         <p style="margin-top: 8px;"><strong>Suggested Strategic Queries:</strong></p>
         <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;">

@@ -1145,20 +1145,23 @@ function renderRevenueChart() {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const revPoints = [210, 240, 260, 290, 275, 310, 340, 360, 350, 390, 420, 460];
-  const costPoints = [160, 175, 180, 195, 210, 205, 220, 230, 240, 250, 265, 280];
-
+  const q=Number(document.getElementById('timeframeSelect').value);
+  const start=q ? (q-1)*3 : 0, end=q ? start+3 : 12;
+  const months=monthNames.slice(start,end);
+  const revPoints=trend.map(r=>r[0]).slice(start,end);
+  const costPoints=trend.map(r=>r[1]).slice(start,end);
+  const total=arr=>formatCurrency(arr.reduce((a,b)=>a+b,0)*1e6);
+  document.getElementById('trendStatus').textContent=(trend===sampleTrend?'Sample':'Imported')+' · Revenue '+total(revPoints)+' · Cost '+total(costPoints);
   const w = canvas.width;
   const h = canvas.height;
-  const padLeft = 45;
+  const padLeft = 61;
   const padRight = 20;
   const padBottom = 30;
   const padTop = 20;
 
   const chartW = w - padLeft - padRight;
   const chartH = h - padTop - padBottom;
-  const maxVal = 500;
+  const maxVal = Math.max(1,...revPoints,...costPoints)*1.08;
 
   // Draw Grid Lines
   ctx.strokeStyle = isLightTheme() ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.06)';
@@ -1174,13 +1177,14 @@ function renderRevenueChart() {
     ctx.lineTo(w - padRight, yPos);
     ctx.stroke();
 
-    const label = STATE.currency === 'USD' ? `$${(yVal / 83.5).toFixed(0)}M` : `₹${yVal}M`;
+    const label = formatCurrency(yVal*1e6);
     ctx.fillText(label, 6, yPos + 3);
   }
 
   // Draw X labels
   const stepX = chartW / (months.length - 1);
   months.forEach((m, idx) => {
+    if(idx % Math.ceil(29/stepX)) return;
     const x = padLeft + idx * stepX;
     ctx.fillText(m, x - 10, h - 10);
   });
@@ -2087,7 +2091,7 @@ window.askCopilot = function(promptText) {
     } else {
       response = {
         title: "AI Studio Strategic Analysis",
-        text: `<p>Catalog indexed with 50,000 titles. High ROI concentration detected in premium sci-fi and Pan-India theatrical acquisitions.</p>`
+        text: `<p>Catalog indexed with 50 sample titles. High ROI concentration detected in premium sci-fi and Pan-India theatrical acquisitions.</p>`
       };
     }
 
@@ -2530,43 +2534,40 @@ function closeModal() {
 // ------------------------------------------------------------------------------
 // FILE UPLOAD & EXPORT
 // ------------------------------------------------------------------------------
-function setupFileUpload() {
-  const fileInput = document.querySelector('#csvFile');
-  if (!fileInput) return;
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const revenues = [210, 240, 260, 290, 275, 310, 340, 360, 350, 390, 420, 460];
+  const costs = [160, 175, 180, 195, 210, 205, 220, 230, 240, 250, 265, 280];
 
-  fileInput.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
 
-    try {
-      const text = await file.text();
-      const lines = text.trim().split(/\r?\n/);
-      if (lines.length < 2) return;
-
-      const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-      const parsedRows = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-        const obj = {};
-        headers.forEach((h, idx) => {
-          const val = cols[idx];
-          obj[h] = !isNaN(Number(val)) && val !== '' ? Number(val) : val;
-        });
-        parsedRows.push(obj);
-      }
-
-      if (parsedRows.length > 0) {
-        alert(`Successfully imported ${parsedRows.length.toLocaleString()} warehouse records! Updating intelligence views...`);
-        // If content cost or scorecard was uploaded, recalculate
-        renderAllViews();
-      }
-    } catch (err) {
-      alert('Error parsing CSV file: ' + err.message);
-    }
-  });
+const sampleTrend=revenues.map((v,i)=>[v,costs[i]]);
+let trend=sampleTrend;
+function setupFileUpload(){
+  const input=document.getElementById('csvFile'),reset=document.getElementById('resetTrend'),err=document.getElementById('trendError');
+  const csv=['month,revenue,cost',...sampleTrend.map((pair,i)=>[monthNames[i],...pair].join(','))].join('\n');
+  document.getElementById('example').href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  document.getElementById('timeframeSelect').onchange=renderRevenueChart;
+  function apply(rows){
+    trend=rows;
+    reset.hidden=rows===sampleTrend;
+    err.textContent='';
+    renderRevenueChart();
+  }
+  reset.onclick=()=>apply(sampleTrend);
+  input.onchange=async()=>{
+    const file=input.files[0];
+    if(!file)return;
+    input.value='';
+    try{
+      if(file.size>65536)throw Error();
+      const rows=(await file.text()).trim().split(/\r?\n/).map(line=>line.split(',').map(v=>v.trim().replace(/^"(.*)"$/,'$1')));
+      if(rows.shift().join(',').toLowerCase()!=='month,revenue,cost'||rows.length!==12)throw Error();
+      apply(rows.map(([month,...values],i)=>{
+        if(month!==monthNames[i]||values.length!==2||values.some(v=>!/^\d+(?:\.\d+)?$/.test(v)||Number(v)>1e9))throw Error();
+        return values.map(Number);
+      }));
+    }catch{err.textContent='Chart unchanged. Use the sample CSV with 12 months in order and nonnegative amounts (up to 1 billion each, 64 KB file limit).'}
+  };
 }
-
 function setupExport() {
   const btn = document.querySelector('#exportBtn');
   if (!btn) return;

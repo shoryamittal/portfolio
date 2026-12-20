@@ -37,7 +37,7 @@
   </script>
   <!-- Live Breaking Studio Alert Ticker Tape -->
   <div class="ticker-tape" id="tickerTape">
-    <div class="ticker-badge">LIVE STUDIO ALERTS</div>
+    <div class="ticker-badge">SAMPLE DATA</div>
     <div class="ticker-track">
       <div class="ticker-item">⚡ <strong>VIRAL SPIKE:</strong> <em>'Tumbbad'</em> midnight streaming velocity up +48% in South Asia &bull; Recommend prime hero slot</div>
       <div class="ticker-item">🛡️ <strong>CHURN DEFENSE:</strong> <em>'Stranger Things'</em> Season 4 completion reached 87.3% &bull; Bridge content sequence engaged for 384K accounts</div>
@@ -193,27 +193,10 @@
             </div>
           </div>
 
-          <!-- Timeframe Selector -->
-          <div class="timeframe-select">
-            <select id="timeframeSelect" aria-label="Select Timeframe">
-              <option value="LTM" selected>Last 12 Months (LTM)</option>
-              <option value="YTD">Year to Date (YTD)</option>
-              <option value="Q4">Current Quarter (Q4)</option>
-              <option value="ALL">All-Time Catalog</option>
-            </select>
-          </div>
-
-          <!-- CSV Upload -->
-          <label class="btn btn-secondary upload-btn">
-            <input id="csvFile" type="file" accept=".csv,text/csv">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span>Import CSV</span>
-          </label>
-
-          <!-- Export Report -->
+          <!-- Export catalog -->
           <button id="exportBtn" class="btn btn-primary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span>Export Report</span>
+            <span>Export catalog</span>
           </button>
         </div>
       </header>
@@ -289,7 +272,7 @@
             </div>
             <div class="metric-value" id="kpiWatchHours">4.11M hrs</div>
             <div class="metric-footer">
-              <span class="sub-metric">50,000 Catalog Assets Active</span>
+              <span class="sub-metric">50 sample titles</span>
               <div class="sparkline-bar"><div class="fill fill-blue" style="width: 70%;"></div></div>
             </div>
           </div>
@@ -309,7 +292,30 @@
                 <span class="legend-item"><i class="dot-violet"></i> Total Content Spend</span>
               </div>
             </div>
-            <div class="canvas-container">
+<div class="trend-tools">
+          <!-- Timeframe Selector -->
+          <div class="timeframe-select">
+            <select id="timeframeSelect" aria-label="Select Timeframe">
+              <option value="0">Jan – Dec</option>
+<option value="1">Jan – Mar</option><option value="2">Apr – Jun</option>
+<option value="3">Jul – Sep</option><option value="4">Oct – Dec</option>
+</select>
+          </div>
+
+          <!-- CSV Upload -->
+          <label class="btn btn-secondary upload-btn">
+            <input id="csvFile" type="file" accept=".csv,text/csv">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <span>Import CSV</span>
+          </label>
+
+
+<a class="btn btn-secondary" id="example" download="monthly-sample.csv">Sample CSV</a>
+<button class="btn btn-secondary" id="resetTrend" hidden>Reset chart</button></div>
+<p class="trend-text">Chart only · Import Jan–Dec values in ₹ millions using the sample format.</p>
+<p class="trend-text" id="trendStatus" role="status"></p>
+<p class="trend-text" id="trendError" role="alert"></p>
+<div class="canvas-container">
               <canvas id="revenueCostCanvas" height="230"></canvas>
             </div>
           </div>
@@ -1128,7 +1134,7 @@
       <div class="copilot-message bot">
         <div class="avatar">✨</div>
         <div class="bubble">
-          <p>Hello. I am your <strong>CinePulse Strategic Copilot</strong>. I have indexed viewing velocity, financial return on capital, post-finale churn vulnerability, and ad yields across your entire 50,000 title catalog.</p>
+          <p>Hello. I am your <strong>CinePulse Strategic Copilot</strong>. I have indexed viewing velocity, financial return on capital, post-finale churn vulnerability, and ad yields across the 50-title sample catalog.</p>
           <p style="margin-top: 6px;">How can I assist your executive programming decisions today?</p>
         </div>
       </div>
