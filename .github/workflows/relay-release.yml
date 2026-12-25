@@ -38,7 +38,6 @@ jobs:
           npm run check
           python -m pip install -r api/requirements.txt
           python verify.py
-          npm run bundle
       - name: Build with EAS and optionally submit for testing
         env:
           PLATFORM: ${{ inputs.platform }}
@@ -55,6 +54,8 @@ jobs:
           : "${EXPO_TOKEN:?}" "${EAS_PROJECT_ID:?}" "${SENTRY_ORG:?}" "${SENTRY_PROJECT:?}" "${EXPO_PUBLIC_SENTRY_DSN:?}"
           [[ "$EXPO_PUBLIC_RELAY_API" == https://* ]]
           curl -fsS --max-time 10 "${EXPO_PUBLIC_RELAY_API%/}/ready" | python -c 'import sys,json; assert json.load(sys.stdin)["ok"] is True'
+          npx expo export --clear --platform ios --platform android --output-dir dist/release
+          python tests/check_release.py
           args=()
           if [[ "$ACTION" == submit-for-testing ]]; then
             if [[ "$PLATFORM" == ios ]]; then
@@ -63,4 +64,4 @@ jobs:
             fi
             args+=(--auto-submit)
           fi
-          npx --yes eas-cli@16.28.0 build -p "$PLATFORM" --profile production --non-interactive --wait "${args[@]}"
+          npx --yes eas-cli@16.28.0 build -p "$PLATFORM" --profile production --clear-cache --non-interactive --wait "${args[@]}"

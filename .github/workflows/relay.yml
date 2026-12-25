@@ -51,6 +51,13 @@ jobs:
           npm ci --no-audit --no-fund
           npm run check
           npm run bundle
+      - name: Check release configuration in both Hermes bundles with test URLs
+        env:
+          EXPO_PUBLIC_RELAY_API: https://relay.example.invalid
+          EXPO_PUBLIC_SENTRY_DSN: https://test@example.invalid/1
+        run: |
+          npx expo export --clear --platform ios --platform android --output-dir dist/release
+          python tests/check_release.py
   deployment-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 12
