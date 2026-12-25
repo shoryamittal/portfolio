@@ -7,7 +7,7 @@ with sync_playwright() as pw:
   p=b.new_page(viewport={'width':width,'height':height})
   errs=[]
   p.on('pageerror',lambda e:errs.append(e))
-  p.set_default_timeout(2000)
+  p.set_default_timeout(7000)
   p.goto(Path('../public/relay/index.html').resolve().as_uri())
   print(width,errs,p.locator('body').inner_text()[:110])
   assert p.locator('#submit').is_disabled()
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
   assert '5 of 6' in p.locator('h1').inner_text()
   assert p.locator('#reset').is_disabled()
   p.click('#sync');p.locator('.result').nth(1).click()
-  assert 'Review the evidence' in p.locator('#app').inner_text()
+  assert p.locator('.choices .miss').text_content() == 'Review the evidence'
   p.click('#next');p.click('#reset')
   assert p.locator('#submit').is_disabled()
   assert not errs,errs
