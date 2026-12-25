@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay • AI review lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#16213a;background:#f4f5fa}button,a{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}button:focus-visible,a:focus-visible{outline:3px solid #8977ff;outline-offset:3px}button:disabled{cursor:default}
+main{max-width:1010px;margin:auto;padding:0 32px 24px}nav,footer,.line,.tag,.brand,.choice{display:flex;align-items:center;gap:10px}
+nav,.line,footer{justify-content:space-between}nav{padding:24px 0;border-bottom:1px solid #dddfea}.brand{font-weight:800;font-size:27px;letter-spacing:-1.25px}.brand svg{width:34px}.pill{font-size:14px;font-weight:600;padding:11px 15px;border-radius:30px;background:white;box-shadow:0 1px 3px #12234110}
+.pill:before{content:"";display:inline-block;background:#088769;width:9px;height:9px;border-radius:50%;margin-right:8px}.paused:before{background:#d87912}header{margin:32px 0 22px}small,.label,footer{font-size:13px;color:#596681}strong{font-weight:700}.label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700}h1,h2,p{margin:0}h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.3px;line-height:1.2;margin:7px 0 18px}h2{font-size:21px;letter-spacing:-.6px}.purple{color:#5941c7}.track{display:flex;gap:6px}.track i{background:#dde0ed;height:5px;flex:1;border-radius:8px}.track .done{background:#5c47d7}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:18px}.panel,.result{background:white;border:1px solid #e0e3f0;border-radius:22px;padding:26px}.claim{background:radial-gradient(ellipse at 115% 160%,#6450ca 0%,transparent 66%),#17223e;color:white;margin-top:18px;border:0}.claim .label{color:#ccc5ff}.claim p{font-size:22px;letter-spacing:-.35px;font-weight:500;line-height:1.38;margin-top:12px}.claim svg{width:20px}
+ol{margin:15px 0 0;padding:0;list-style:none}li{position:relative;padding:7px 0 7px 24px;white-space:pre-wrap}li:before{content:"";width:8px;height:8px;background:#7a66ea;position:absolute;left:0;top:14px;border-radius:50%}li:not(:last-child):after{content:"";position:absolute;left:3px;top:24px;bottom:-12px;width:2px;background:#e6e4fb}
+.choices{display:flex;flex-direction:column;gap:10px}.choice{padding:13px;border:1px solid #d5d9e5;width:100%;border-radius:14px;font-weight:550;font-size:15px;min-height:52px}.choice:hover{border-color:#8a7bfd}.choice:before{content:"";width:15px;height:15px;border:2px solid #a3abc2;border-radius:50%}.choice[aria-pressed=true]{border-color:#5841dc;background:#f1efff;color:#4733b3}.choice[aria-pressed=true]:before{background:#6047de;box-shadow:inset 0 0 0 3px white;border-color:#6047de}
+.cta{width:100%;text-align:center;color:white;background:#5741d3;font-weight:650;padding:15px;border-radius:14px;margin-top:8px}.cta:hover{background:#432cb6}.cta:disabled{background:#68728b}.bottom{margin-top:auto}.note{display:block;margin-bottom:10px}.hint{padding:15px 0;border-top:1px solid #d9deed;margin-top:8px}.good{color:#00755a}.miss{color:#a84113}.result{display:block;width:100%;margin:10px 0;border-radius:15px;padding:17px}.result small{display:block;margin-top:3px}footer{padding:24px 0;flex-wrap:wrap}footer a{font-weight:600;text-underline-offset:3px}.help{background:#ffefcf;color:#743a05;padding:11px;border-radius:10px;font-size:14px;margin-top:15px}#msg:empty{display:none}
+@media(max-width:720px){main{max-width:540px;padding:0 16px 12px}nav{padding:14px 0}.grid{display:block}header{margin:18px 0 14px}.panel{padding:18px;border-radius:17px}.claim,.choices{margin-top:12px}.claim p{font-size:18px;margin-top:7px}.pill{font-size:12px;padding:13px 11px}.brand{font-size:24px;gap:6px}.brand svg{width:28px}li{font-size:15px;padding-block:6px}ol{margin-top:6px}.choice{min-height:46px;padding:11px}.choices{gap:9px}h2{font-size:19px}footer{font-size:12px}h1{margin:4px 0 13px}.note{margin-bottom:1px}footer{padding-block:18px}}
+</style>
+<main>
+<nav><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5940d9"/><path fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" d="M9 17l7-7 7 7m-10 2 7 7 7-7"/></svg>Relay</div><button class="pill" id="sync"></button></nav>
+<div class="help" id="msg" role="status"></div><div id="app"></div>
+<footer><span>Practice mode · Simulated sync · Synthetic cases</span><a href="https://github.com/shoryamittal/portfolio/tree/main/relay">Source code ↗</a></footer>
+</main>
+<script type="module">
+// Synthetic examples. The reference rubric is for training, never for hiring.
+export const choices = ['Supported', 'Incorrect', 'Not enough evidence']         ;
+                                            
+export const cases = [
+  {id:'parcel', topic:'Order status', title:'Did the package arrive?',
+   facts:['09:10   Out for delivery','15:45   Delivery attempted','16:02   Pickup scheduled'],
+   claim:'The customer received the parcel at 3:45 PM.',
+   answer:1, why:'3:45 PM marks an attempted delivery. The next step was pickup. The assistant reported a completed handoff.'},
+  {id:'sales', topic:'Sales analysis', title:'Check the growth rate',
+   facts:['April revenue      $80,000','May revenue       $92,000','Both figures exclude tax'],
+   claim:'Revenue increased by 15% from April to May.',
+   answer:0, why:'The increase was $12,000. Dividing by the April baseline of $80,000 gives 15%.'},
+  {id:'refund', topic:'Customer support', title:'Does the order qualify?',
+   facts:['Returns allowed within 14 days of delivery','Order placed on August 1','Return requested on August 20'],
+   claim:'The return window has expired.',
+   answer:2, why:'The policy starts on delivery. The order date alone cannot establish when the return window closed.'},
+  {id:'signal', topic:'Data quality', title:'What did the camera see?',
+   facts:['Last reading at 11:58 AM     42 people','12:00 PM     Connection lost','No later frames received'],
+   claim:'The platform was empty at noon.',
+   answer:2, why:'A missing reading is not a count of zero. No frame establishes how many people were there at noon.'},
+  {id:'stock', topic:'Inventory', title:'Can the order ship?',
+   facts:['On hand     120 units','Reserved for other orders     35 units','New order     90 units'],
+   claim:'The warehouse needs five more units to fill this order.',
+   answer:0, why:'Only 85 units are available after reservations. The new order requires 90.'},
+  {id:'cutoff', topic:'Forecast review', title:'Was the forecast valid?',
+   facts:['Forecast locked on September 1','Inputs must precede September 1','The model used September 10 sales'],
+   claim:'The forecast used only information available when it was locked.',
+   answer:1, why:'September 10 sales were unavailable on September 1. Rebuild the forecast with an earlier data cutoff.'}
+];
+                                                             
+                                          
+                                                                 
+                                                                   
+                                                            
+                                                     
+export const correct = (r       ) => cases.some(c=>c.id===r.task && choices[c.answer]===r.choice);
+export function load(store      , uuid           )       {
+  const raw=store.read();
+  if(raw===null) return {session:uuid(), rows:[], paused:false};
+  const s=JSON.parse(raw)         ;
+  if(typeof s.session!=='string'||!s.session||typeof s.paused!=='boolean'||!Array.isArray(s.rows)||
+     s.rows.length>cases.length||s.rows.some((r    ,i       )=>r.task!==cases[i].id||
+        r.id!==s.session+'-'+r.task||!choices.includes(r.choice)||typeof r.sent!=='boolean'))
+    throw Error('Invalid saved data');
+  return s;
+}
+// Serial outbox: commit locally before transport, merge acknowledgments into latest state.
+export class Ledger {
+  store      ; state      ; send     ; changed         ; uuid           ;
+  busy=false; notice='';
+  constructor(store      , send     , uuid           , changed         ){
+    this.store=store; this.uuid=uuid; this.state=load(store,uuid);
+    this.send=send; this.changed=changed;
+  }
+  get pending(){return this.state.rows.filter(x=>!x.sent).length}
+          commit(s      ){
+    this.store.write(JSON.stringify(s));
+    this.state=s;
+    this.changed();
+  }
+  pause(value        ){ this.commit({...this.state,paused:value}); if(!value) void this.sync() }
+  decide(task       ,choice       ){
+    const s=this.state;
+    if(cases[s.rows.length]?.id!==task||!choices.includes(choice))return false;
+    this.notice='';
+    this.commit({...s,rows:[...s.rows,{id:s.session+'-'+task,task,choice,sent:false}]});
+    void this.sync();
+    return true;
+  }
+  restart(){
+    if(this.busy||this.pending||this.state.rows.length!==cases.length)return false;
+    this.notice='';this.commit({session:this.uuid(),rows:[],paused:false});return true;
+  }
+  async sync(){
+    if(this.busy||this.state.paused||!this.pending)return;
+    this.busy=true;this.notice='';this.changed();
+    try{
+      while(!this.state.paused){
+        const next=this.state.rows.find(x=>!x.sent);
+        if(!next)break;
+        const {id,task,choice}=next;
+        const ack=await this.send({id,task,choice});
+        if(ack.id!==id||ack.task!==task||ack.choice!==choice)throw Error('Mismatched receipt');
+        this.commit({...this.state,rows:this.state.rows.map(x=>x.id===id?{...x,sent:true}:x)});
+      }
+    }catch(e){
+      this.notice=e instanceof Error && e.message==='Conflict'?'Conflicting receipt. Review the server record.':'Saved locally. Retry when connected.';
+    }finally{this.busy=false;this.changed()}
+  }
+}
+export function transport(url       )     {
+  return async record=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    try{
+      const response=await fetch(url.replace(/\/$/,'')+'/reviews',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(record),signal:controller.signal});
+      if(!response.ok)throw Error(response.status===409?'Conflict':'Unavailable');
+      return await response.json()           ;
+    }finally{clearTimeout(timer)}
+  };
+}
+export const localDemo     =async record=>({...record});
+
+const app=document.querySelector('#app'),sync=document.querySelector('#sync'),msg=document.querySelector('#msg');
+let pick=null,review=null,engine;
+const store={read:()=>localStorage.getItem('relay-demo-v1'),write:t=>localStorage.setItem('relay-demo-v1',t)};
+function safe(fn){try{msg.textContent='';fn()}catch{msg.textContent='Storage unavailable. Allow local storage and reload to continue.'}}
+const spark='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#bbb2ff" d="M10 2Q10 12 0 12Q10 12 10 22Q10 12 20 12Q10 12 10 2M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg>';
+function setView(n){review=n;pick=null;render();window.scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
+function render(){
+ const {rows,paused}=engine.state,i=review??rows.length,c=cases[i],done=rows.length===cases.length,entry=rows[i];
+ sync.className=paused?'pill paused':'pill';sync.textContent=paused?engine.pending+' queued · Resume':'Sync on · Pause';
+ sync.setAttribute('aria-pressed',String(paused));
+ const progress='<div class="track">'+cases.map((_,n)=>'<i class="'+(n<rows.length?'done':'')+'"></i>').join('')+'</div>';
+ const title=c?c.title:rows.filter(correct).length+' of '+cases.length+' matched the rubric';
+ const intro='<header><div class="line"><span class="label purple">'+(c?c.topic:'Session results')+'</span><small>'+rows.length+' of '+cases.length+' reviewed</small></div><h1 tabindex="-1">'+title+'</h1>'+progress+'</header>';
+ if(!c){
+ app.innerHTML=intro+'<p>Open a decision to see the reference answer.</p>'+rows.map((r,n)=>'<button class="result" data-case="'+n+'"><b>'+cases[n].title+'</b><small class="'+(correct(r)?'good':'miss')+'">'+(correct(r)?'Match':'Revisit')+' · '+r.choice+' · '+(r.sent?'Synced':'Queued')+'</small></button>').join('')+
+ '<button class="cta" id="reset" '+(engine.pending||engine.busy?'disabled':'')+'>'+(engine.pending?'Resume sync to start again':'Start new session')+'</button>';
+ app.querySelectorAll('[data-case]').forEach(el=>el.onclick=()=>setView(Number(el.dataset.case)));
+ document.querySelector('#reset').onclick=()=>safe(()=>{if(engine.restart())setView(null)});return;
+ }
+ const evidence='<div><section class="panel"><div class="line"><span class="label">Source record</span><small>0'+(i+1)+' / 0'+cases.length+'</small></div><ol>'+c.facts.map(x=>'<li>'+x+'</li>').join('')+'</ol></section><section class="panel claim"><div class="tag">'+spark+'<span class="label">AI response</span></div><p>'+c.claim+'</p></section></div>';
+ const result=entry?'<div class="label '+(correct(entry)?'good':'miss')+'">'+(correct(entry)?'Matches the rubric':'Review the evidence')+'</div><h2>'+choices[c.answer]+'</h2><small>Your choice · '+entry.choice+'</small><p class="hint">'+c.why+'</p><div class="bottom"><button id="next" class="cta">'+(done?'View results':'Next task →')+'</button></div>':'';
+ const form='<h2>Your decision</h2><small class="note">Use only the evidence in the source record.</small>'+choices.map((x,j)=>'<button class="choice" data-choice="'+j+'" aria-pressed="'+(pick===x)+'">'+x+'</button>').join('')+'<div class="bottom"><button class="cta" id="submit" '+(pick?'':'disabled')+'>Submit review</button></div>';
+ app.innerHTML=intro+'<div class="grid">'+evidence+'<section class="panel choices">'+(entry?result:form)+'</section></div>';
+ if(entry){document.querySelector('#next').onclick=()=>setView(null);return}
+ const options=app.querySelectorAll('[data-choice]'),submit=app.querySelector('#submit');
+ options.forEach((b,j)=>b.onclick=()=>{pick=choices[j];options.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false});
+ submit.onclick=()=>safe(()=>{if(pick&&engine.decide(c.id,pick))setView(i)});
+}
+safe(()=>{
+ engine=new Ledger(store,localDemo,()=>crypto.randomUUID(),render);
+ sync.onclick=()=>safe(()=>engine.pause(!engine.state.paused));
+ render();void engine.sync();
+});
+</script></html>

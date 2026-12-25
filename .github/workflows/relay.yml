@@ -1,0 +1,37 @@
+name: Relay verification
+on:
+  push:
+    paths: ['relay/**', 'public/relay/**', '.github/workflows/relay.yml']
+  pull_request:
+    paths: ['relay/**', 'public/relay/**', '.github/workflows/relay.yml']
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test the outbox and API
+        run: |
+          python -m pip install -r api/requirements.txt playwright
+          python verify.py
+      - name: Exercise the companion UI
+        run: |
+          python -m playwright install --with-deps chromium
+          npm run demo
+          python tests/browser.py
+      - name: Type-check and bundle React Native for both platforms
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm run bundle

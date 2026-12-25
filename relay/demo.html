@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay • AI review lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#16213a;background:#f4f5fa}button,a{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}button:focus-visible,a:focus-visible{outline:3px solid #8977ff;outline-offset:3px}button:disabled{cursor:default}
+main{max-width:1010px;margin:auto;padding:0 32px 24px}nav,footer,.line,.tag,.brand,.choice{display:flex;align-items:center;gap:10px}
+nav,.line,footer{justify-content:space-between}nav{padding:24px 0;border-bottom:1px solid #dddfea}.brand{font-weight:800;font-size:27px;letter-spacing:-1.25px}.brand svg{width:34px}.pill{font-size:14px;font-weight:600;padding:11px 15px;border-radius:30px;background:white;box-shadow:0 1px 3px #12234110}
+.pill:before{content:"";display:inline-block;background:#088769;width:9px;height:9px;border-radius:50%;margin-right:8px}.paused:before{background:#d87912}header{margin:32px 0 22px}small,.label,footer{font-size:13px;color:#596681}strong{font-weight:700}.label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700}h1,h2,p{margin:0}h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.3px;line-height:1.2;margin:7px 0 18px}h2{font-size:21px;letter-spacing:-.6px}.purple{color:#5941c7}.track{display:flex;gap:6px}.track i{background:#dde0ed;height:5px;flex:1;border-radius:8px}.track .done{background:#5c47d7}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:18px}.panel,.result{background:white;border:1px solid #e0e3f0;border-radius:22px;padding:26px}.claim{background:radial-gradient(ellipse at 115% 160%,#6450ca 0%,transparent 66%),#17223e;color:white;margin-top:18px;border:0}.claim .label{color:#ccc5ff}.claim p{font-size:22px;letter-spacing:-.35px;font-weight:500;line-height:1.38;margin-top:12px}.claim svg{width:20px}
+ol{margin:15px 0 0;padding:0;list-style:none}li{position:relative;padding:7px 0 7px 24px;white-space:pre-wrap}li:before{content:"";width:8px;height:8px;background:#7a66ea;position:absolute;left:0;top:14px;border-radius:50%}li:not(:last-child):after{content:"";position:absolute;left:3px;top:24px;bottom:-12px;width:2px;background:#e6e4fb}
+.choices{display:flex;flex-direction:column;gap:10px}.choice{padding:13px;border:1px solid #d5d9e5;width:100%;border-radius:14px;font-weight:550;font-size:15px;min-height:52px}.choice:hover{border-color:#8a7bfd}.choice:before{content:"";width:15px;height:15px;border:2px solid #a3abc2;border-radius:50%}.choice[aria-pressed=true]{border-color:#5841dc;background:#f1efff;color:#4733b3}.choice[aria-pressed=true]:before{background:#6047de;box-shadow:inset 0 0 0 3px white;border-color:#6047de}
+.cta{width:100%;text-align:center;color:white;background:#5741d3;font-weight:650;padding:15px;border-radius:14px;margin-top:8px}.cta:hover{background:#432cb6}.cta:disabled{background:#68728b}.bottom{margin-top:auto}.note{display:block;margin-bottom:10px}.hint{padding:15px 0;border-top:1px solid #d9deed;margin-top:8px}.good{color:#00755a}.miss{color:#a84113}.result{display:block;width:100%;margin:10px 0;border-radius:15px;padding:17px}.result small{display:block;margin-top:3px}footer{padding:24px 0;flex-wrap:wrap}footer a{font-weight:600;text-underline-offset:3px}.help{background:#ffefcf;color:#743a05;padding:11px;border-radius:10px;font-size:14px;margin-top:15px}#msg:empty{display:none}
+@media(max-width:720px){main{max-width:540px;padding:0 16px 12px}nav{padding:14px 0}.grid{display:block}header{margin:18px 0 14px}.panel{padding:18px;border-radius:17px}.claim,.choices{margin-top:12px}.claim p{font-size:18px;margin-top:7px}.pill{font-size:12px;padding:13px 11px}.brand{font-size:24px;gap:6px}.brand svg{width:28px}li{font-size:15px;padding-block:6px}ol{margin-top:6px}.choice{min-height:46px;padding:11px}.choices{gap:9px}h2{font-size:19px}footer{font-size:12px}h1{margin:4px 0 13px}.note{margin-bottom:1px}footer{padding-block:18px}}
+</style>
+<main>
+<nav><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5940d9"/><path fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" d="M9 17l7-7 7 7m-10 2 7 7 7-7"/></svg>Relay</div><button class="pill" id="sync"></button></nav>
+<div class="help" id="msg" role="status"></div><div id="app"></div>
+<footer><span>Practice mode · Simulated sync · Synthetic cases</span><a href="https://github.com/shoryamittal/portfolio/tree/main/relay">Source code ↗</a></footer>
+</main>
+<script type="module">
+/*CORE*/
+const app=document.querySelector('#app'),sync=document.querySelector('#sync'),msg=document.querySelector('#msg');
+let pick=null,review=null,engine;
+const store={read:()=>localStorage.getItem('relay-demo-v1'),write:t=>localStorage.setItem('relay-demo-v1',t)};
+function safe(fn){try{msg.textContent='';fn()}catch{msg.textContent='Storage unavailable. Allow local storage and reload to continue.'}}
+const spark='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#bbb2ff" d="M10 2Q10 12 0 12Q10 12 10 22Q10 12 20 12Q10 12 10 2M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg>';
+function setView(n){review=n;pick=null;render();window.scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
+function render(){
+ const {rows,paused}=engine.state,i=review??rows.length,c=cases[i],done=rows.length===cases.length,entry=rows[i];
+ sync.className=paused?'pill paused':'pill';sync.textContent=paused?engine.pending+' queued · Resume':'Sync on · Pause';
+ sync.setAttribute('aria-pressed',String(paused));
+ const progress='<div class="track">'+cases.map((_,n)=>'<i class="'+(n<rows.length?'done':'')+'"></i>').join('')+'</div>';
+ const title=c?c.title:rows.filter(correct).length+' of '+cases.length+' matched the rubric';
+ const intro='<header><div class="line"><span class="label purple">'+(c?c.topic:'Session results')+'</span><small>'+rows.length+' of '+cases.length+' reviewed</small></div><h1 tabindex="-1">'+title+'</h1>'+progress+'</header>';
+ if(!c){
+ app.innerHTML=intro+'<p>Open a decision to see the reference answer.</p>'+rows.map((r,n)=>'<button class="result" data-case="'+n+'"><b>'+cases[n].title+'</b><small class="'+(correct(r)?'good':'miss')+'">'+(correct(r)?'Match':'Revisit')+' · '+r.choice+' · '+(r.sent?'Synced':'Queued')+'</small></button>').join('')+
+ '<button class="cta" id="reset" '+(engine.pending||engine.busy?'disabled':'')+'>'+(engine.pending?'Resume sync to start again':'Start new session')+'</button>';
+ app.querySelectorAll('[data-case]').forEach(el=>el.onclick=()=>setView(Number(el.dataset.case)));
+ document.querySelector('#reset').onclick=()=>safe(()=>{if(engine.restart())setView(null)});return;
+ }
+ const evidence='<div><section class="panel"><div class="line"><span class="label">Source record</span><small>0'+(i+1)+' / 0'+cases.length+'</small></div><ol>'+c.facts.map(x=>'<li>'+x+'</li>').join('')+'</ol></section><section class="panel claim"><div class="tag">'+spark+'<span class="label">AI response</span></div><p>'+c.claim+'</p></section></div>';
+ const result=entry?'<div class="label '+(correct(entry)?'good':'miss')+'">'+(correct(entry)?'Matches the rubric':'Review the evidence')+'</div><h2>'+choices[c.answer]+'</h2><small>Your choice · '+entry.choice+'</small><p class="hint">'+c.why+'</p><div class="bottom"><button id="next" class="cta">'+(done?'View results':'Next task →')+'</button></div>':'';
+ const form='<h2>Your decision</h2><small class="note">Use only the evidence in the source record.</small>'+choices.map((x,j)=>'<button class="choice" data-choice="'+j+'" aria-pressed="'+(pick===x)+'">'+x+'</button>').join('')+'<div class="bottom"><button class="cta" id="submit" '+(pick?'':'disabled')+'>Submit review</button></div>';
+ app.innerHTML=intro+'<div class="grid">'+evidence+'<section class="panel choices">'+(entry?result:form)+'</section></div>';
+ if(entry){document.querySelector('#next').onclick=()=>setView(null);return}
+ const options=app.querySelectorAll('[data-choice]'),submit=app.querySelector('#submit');
+ options.forEach((b,j)=>b.onclick=()=>{pick=choices[j];options.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false});
+ submit.onclick=()=>safe(()=>{if(pick&&engine.decide(c.id,pick))setView(i)});
+}
+safe(()=>{
+ engine=new Ledger(store,localDemo,()=>crypto.randomUUID(),render);
+ sync.onclick=()=>safe(()=>engine.pause(!engine.state.paused));
+ render();void engine.sync();
+});
+</script></html>

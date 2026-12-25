@@ -1,0 +1,1 @@
+{"expo":{"name":"Relay Review Lab","slug":"relay-review-lab","version":"1.0.0","orientation":"default","userInterfaceStyle":"light","ios":{"supportsTablet":true,"bundleIdentifier":"com.shoryamittal.relayreview"},"android":{"package":"com.shoryamittal.relayreview"},"plugins":["expo-sqlite"]}}
