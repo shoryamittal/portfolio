@@ -39,7 +39,9 @@ jobs:
       - name: Check reviewer isolation and retries with PostgreSQL
         env:
           RELAY_TEST_POSTGRES: postgresql://relayci:disposable-ci-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/relaytest
-        run: python verify.py
+        run: |
+          python verify.py
+          python load_check.py
       - name: Exercise the companion UI
         run: |
           python -m playwright install --with-deps chromium

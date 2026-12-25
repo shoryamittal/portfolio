@@ -13,6 +13,10 @@ Decide whether an AI response matches a source record. Six synthetic tasks cover
 - [FastAPI](api/server.py) validates requests. A PostgreSQL primary key on reviewer and review ID deduplicates retries. An exact replay returns 200, a new review 201, a conflicting decision 409. A key rotation invalidates the old key. The database stores a fingerprint of the randomly generated key. No credential is embedded in the app.
 - API logs contain timings, request IDs, route templates and status codes. [Optional Sentry integration](monitoring.ts) instruments crashes and sampled sync spans. No DSN means no reporting. [AWS SAM](infra/template.yaml) describes API Gateway, Lambda, CloudWatch alarms and access to an existing private RDS Proxy and Secrets Manager secret.
 
+## Retry benchmark
+
+Run `python load_check.py` with RELAY_TEST_POSTGRES set to a disposable PostgreSQL service. Sixteen workers submit 400 HTTP requests to an isolated loopback API. Four synthetic reviewers each send 25 reviews four times. The test requires 100 new records, 300 successful replays and exactly 25 rows per reviewer, even though they reuse the same IDs. It validates every receipt. The script reports local latency, which does not predict production throughput.
+
 ## Development
 
 Use Node 24, npm, Python 3.12 and a fresh virtual environment. Run commands from this directory.
