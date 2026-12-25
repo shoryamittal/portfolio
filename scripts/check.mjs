@@ -25,7 +25,16 @@ const pdf = readFileSync(resolve(publicDir, 'Shorya_Mittal_Resume.pdf'));
 assert.equal(pdf.subarray(0, 4).toString(), '%PDF', 'Invalid resume PDF');
 
 assert.ok(readFileSync(resolve(publicDir, 'Shorya-Mittal.pdf')).equals(pdf), 'Keep the legacy PDF link current');
-assert.equal([...html.matchAll(/<article\b/g)].length, 5);
+assert.equal([...html.matchAll(/<article\b/g)].length, 6);
+for (const id of ['relay','cinepulse','pitchviva','agrinex','sentinel','leads']) {
+ assert.ok(html.includes('<article id="' + id + '"'), 'Missing project ' + id);
+}
+assert.match(html, /href="relay\/"/);
+assert.ok(existsSync(resolve(publicDir,'relay/index.html')));
+for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+ const syntax = spawnSync(process.execPath, ['--check'], {input:script,encoding:'utf8'});
+ assert.equal(syntax.status,0,syntax.stderr);
+}
 assert.equal([...html.matchAll(/download="Shorya-Mittal.pdf"/g)].length, 2);
 for (const file of ['interactions.js','cinepulse/app.js','cinepulse/copilot_engine.js']) {
  const syntax = spawnSync(process.execPath, ['--check', resolve(publicDir,file)], {encoding:'utf8'});

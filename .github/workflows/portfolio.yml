@@ -1,0 +1,27 @@
+name: Portfolio checks
+on:
+  push:
+    paths: ['public/**', 'scripts/**', 'package.json', '.github/workflows/portfolio.yml']
+  pull_request:
+    paths: ['public/**', 'scripts/**', 'package.json', '.github/workflows/portfolio.yml']
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm run build
+      - name: Install browser checks
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test portfolio at four viewport sizes
+        run: python -u scripts/test-portfolio.py
