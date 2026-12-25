@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Relay API with an existing private PostgreSQL RDS Proxy and database secret
+Parameters:
+  ProxyHost:
+    Type: String
+    AllowedPattern: '^[A-Za-z0-9.-]+$'
+  DatabaseName:
+    Type: String
+    AllowedPattern: '^[A-Za-z0-9_]+$'
+  DatabaseSecret:
+    Type: String
+    AllowedPattern: '^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$'
+  PrivateSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+  ClientSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  AlarmTopic:
+    Type: String
+    AllowedPattern: '^arn:aws:sns:[a-z0-9-]+:[0-9]{12}:.+$'
+Resources:
+  Gateway:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        DetailedMetricsEnabled: true
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
+  RelayApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/
+      Handler: api.handler.handle
+      Runtime: python3.12
+      Architectures: [x86_64]
+      Timeout: 12
+      MemorySize: 512
+      ReservedConcurrentExecutions: 10
+      VpcConfig:
+        SubnetIds: !Ref PrivateSubnets
+        SecurityGroupIds: [!Ref ClientSecurityGroup]
+      Environment:
+        Variables:
+          RELAY_ENV: production
+          PROXY_HOST: !Ref ProxyHost
+          DB_NAME: !Ref DatabaseName
+          DATABASE_SECRET: !Ref DatabaseSecret
+      Policies:
+        - AWSLambdaVPCAccessExecutionRole
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref DatabaseSecret
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Gateway
+            PayloadFormatVersion: '2.0'
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${RelayApi}'
+      RetentionInDays: 14
+  ServerErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref Gateway
+      Statistic: Sum
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+  SlowRequests:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/ApiGateway
+      MetricName: Latency
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref Gateway
+      ExtendedStatistic: p95
+      ComparisonOperator: GreaterThanThreshold
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 2000
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+Outputs:
+  Endpoint:
+    Value: !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}'

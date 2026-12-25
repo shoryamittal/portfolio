@@ -1,0 +1,7 @@
+*
+!api/
+!api/*.py
+!api/*.sql
+!api/requirements.txt
+api/__pycache__
+api/*.sqlite*

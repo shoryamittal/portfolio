@@ -51,3 +51,28 @@ jobs:
           npm ci --no-audit --no-fund
           npm run check
           npm run bundle
+  deployment-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check AWS event handling and template
+        run: |
+          python -m pip install -r api/requirements.txt boto3 cfn-lint
+          python -m unittest discover -s tests -p 'test_*.py'
+          sh infra/prepare.sh
+          cfn-lint -t infra/template.yaml
+      - name: Build and smoke-test a non-root API container
+        run: |
+          docker build -t relay-api:ci .
+          docker run -d --name relay-api -p 127.0.0.1:8000:8000 relay-api:ci
+          trap 'docker rm -f relay-api' EXIT
+          curl -fsS --retry 8 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          test "$(docker exec relay-api id -u)" = 10001

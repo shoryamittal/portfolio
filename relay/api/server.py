@@ -1,5 +1,6 @@
 """Relay API. Use operator-issued, expiring keys over TLS, one per reviewer."""
 import json
+import os
 import logging
 import time
 import uuid
@@ -52,12 +53,17 @@ async def observe(request: Request, call_next):
 
 def access(auth: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))):
     if auth and len(auth.credentials)==43:
-        with transaction() as execute:
-            row=execute("SELECT owner FROM relay_keys WHERE fingerprint=? AND expires>?",
-                        (digest(auth.credentials),int(time.time()))).fetchone()
-        if row:
-            return row[0]
+        return digest(auth.credentials)
     raise HTTPException(401,"Invalid or expired access key",headers={"WWW-Authenticate":"Bearer"})
+
+def reviewer(execute, fingerprint):
+    # Keep a read lock until this transaction finishes, including the insert.
+    lock=" FOR SHARE" if os.getenv("DATABASE_URL") else ""
+    row=execute("SELECT owner FROM relay_keys WHERE fingerprint=? AND expires>?"+lock,
+                (fingerprint,int(time.time()))).fetchone()
+    if not row:
+        raise HTTPException(401,"Invalid or expired access key",headers={"WWW-Authenticate":"Bearer"})
+    return row[0]
 
 @app.get("/health")
 def health():
@@ -71,14 +77,16 @@ def ready():
     return {"ok": True}
 
 @app.get("/me")
-def profile(owner: str = Depends(access)):
+def profile(fingerprint: str = Depends(access)):
     with transaction() as execute:
+        owner=reviewer(execute, fingerprint)
         count=execute("SELECT count(*) FROM relay_reviews WHERE owner=?", (owner,)).fetchone()[0]
     return {"reviewer":owner,"synced":count}
 
 @app.post("/reviews")
-def create(review: Review, response: Response, owner: str = Depends(access)) -> Review:
+def create(review: Review, response: Response, fingerprint: str = Depends(access)) -> Review:
     with transaction() as execute:
+        owner=reviewer(execute, fingerprint)
         result = execute(
             """INSERT INTO relay_reviews(owner,id,task,choice) VALUES(?,?,?,?)
                ON CONFLICT(owner,id) DO NOTHING""",

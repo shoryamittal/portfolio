@@ -1,0 +1,66 @@
+name: Relay signed release
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [android, ios]
+        required: true
+      action:
+        type: choice
+        options: [build, submit-for-testing]
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: relay-release-${{ inputs.platform }}
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: relay-release
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate source before accessing release credentials
+        run: |
+          npm ci --no-audit
+          npm run check
+          python -m pip install -r api/requirements.txt
+          python verify.py
+          npm run bundle
+      - name: Build with EAS and optionally submit for testing
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          ACTION: ${{ inputs.action }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_RELAY_API: ${{ vars.EXPO_PUBLIC_RELAY_API }}
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+        run: |
+          set -euo pipefail
+          : "${EXPO_TOKEN:?}" "${EAS_PROJECT_ID:?}" "${SENTRY_ORG:?}" "${SENTRY_PROJECT:?}" "${EXPO_PUBLIC_SENTRY_DSN:?}"
+          [[ "$EXPO_PUBLIC_RELAY_API" == https://* ]]
+          curl -fsS --max-time 10 "${EXPO_PUBLIC_RELAY_API%/}/ready" | python -c 'import sys,json; assert json.load(sys.stdin)["ok"] is True'
+          args=()
+          if [[ "$ACTION" == submit-for-testing ]]; then
+            if [[ "$PLATFORM" == ios ]]; then
+              [[ "$ASC_APP_ID" =~ ^[0-9]+$ ]]
+              node -e 'const c=require("./eas.json");c.submit.production.ios={ascAppId:process.env.ASC_APP_ID};require("fs").writeFileSync("eas.json", JSON.stringify(c))'
+            fi
+            args+=(--auto-submit)
+          fi
+          npx --yes eas-cli@16.28.0 build -p "$PLATFORM" --profile production --non-interactive --wait "${args[@]}"
