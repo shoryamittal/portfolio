@@ -1,1 +1,27 @@
-{"expo":{"name":"Relay Review Lab","slug":"relay-review-lab","version":"1.0.0","orientation":"default","userInterfaceStyle":"light","ios":{"supportsTablet":true,"bundleIdentifier":"com.shoryamittal.relayreview"},"android":{"package":"com.shoryamittal.relayreview"},"plugins":["expo-sqlite"]}}
+{
+  "expo": {
+    "name": "Relay Review Lab",
+    "slug": "relay-review-lab",
+    "version": "1.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.shoryamittal.relayreview"
+    },
+    "android": {
+      "package": "com.shoryamittal.relayreview",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-sqlite"
+    ],
+    "icon": "./icon.png"
+  }
+}

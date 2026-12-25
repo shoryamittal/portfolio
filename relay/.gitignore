@@ -7,3 +7,14 @@ dist/
 __pycache__/
 view/
 .venv/
+/android/
+/ios/
+.aws-sam/
+*.pem
+*.p8
+*.p12
+*.keystore
+*.jks
+*.mobileprovision
+credentials.json
+*.log

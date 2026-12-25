@@ -1,14 +1,22 @@
-"""Single-tenant sample. Run on a trusted development machine with synthetic data."""
-import os
-import sqlite3
-from contextlib import closing
+"""Relay API. Use operator-issued, expiring keys over TLS, one per reviewer."""
+import json
+import logging
+import time
+import uuid
 from typing import Literal
-
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
-DB = os.environ.get("RELAY_DB", "relay.sqlite")
-app = FastAPI(title="Relay review receipts")
+from .db import digest, transaction
+
+app = FastAPI(title="Relay", docs_url=None, redoc_url=None, openapi_url=None)
+log = logging.getLogger("relay")
+log.setLevel(logging.INFO)
+if not log.hasHandlers():
+    log.addHandler(logging.StreamHandler())
 
 class Review(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -16,28 +24,70 @@ class Review(BaseModel):
     task: Literal["parcel", "sales", "refund", "signal", "stock", "cutoff"]
     choice: Literal["Supported", "Incorrect", "Not enough evidence"]
 
-with closing(sqlite3.connect(DB)) as db:
-    db.execute("PRAGMA journal_mode=WAL")
-    db.execute("""CREATE TABLE IF NOT EXISTS reviews (
-               id TEXT PRIMARY KEY, task TEXT NOT NULL, choice TEXT NOT NULL,
-               created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+@app.exception_handler(RequestValidationError)
+async def invalid(request, error):
+    return JSONResponse({"detail":"Invalid review"}, status_code=422)
+
+@app.middleware("http")
+async def observe(request: Request, call_next):
+    started = time.perf_counter()
+    trace = uuid.uuid4().hex
+    try:
+        length = request.headers.get("content-length", "0")
+        if request.method == "POST" and (not length.isdecimal() or len(length)>5 or int(length)>2048):
+            response = JSONResponse({"detail":"Request too large"}, status_code=413)
+        elif request.method == "POST" and "content-length" not in request.headers:
+            response = JSONResponse({"detail":"Content length required"}, status_code=411)
+        else:
+            response = await call_next(request)
+    except Exception as error:
+        log.error(json.dumps({"request_id":trace, "fault":type(error).__name__}))
+        response = JSONResponse({"detail":"Service unavailable"}, status_code=503)
+    latency = round((time.perf_counter()-started)*1000, 2)
+    response.headers.update({"Cache-Control":"no-store", "X-Request-ID":trace,
+                             "Server-Timing":f"app;dur={latency}"})
+    log.info(json.dumps({"request_id":trace,"route":getattr(request.scope.get("route"),"path","other"),
+                         "status":response.status_code,"duration_ms":latency}))
+    return response
+
+def access(auth: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))):
+    if auth and len(auth.credentials)==43:
+        with transaction() as execute:
+            row=execute("SELECT owner FROM relay_keys WHERE fingerprint=? AND expires>?",
+                        (digest(auth.credentials),int(time.time()))).fetchone()
+        if row:
+            return row[0]
+    raise HTTPException(401,"Invalid or expired access key",headers={"WWW-Authenticate":"Bearer"})
 
 @app.get("/health")
 def health():
-    with closing(sqlite3.connect(DB)) as db:
-        db.execute("SELECT id FROM reviews LIMIT 1").fetchone()
     return {"ok": True}
 
+@app.get("/ready")
+def ready():
+    with transaction() as execute:
+        execute("SELECT owner FROM relay_keys LIMIT 0")
+        execute("SELECT owner FROM relay_reviews LIMIT 0")
+    return {"ok": True}
+
+@app.get("/me")
+def profile(owner: str = Depends(access)):
+    with transaction() as execute:
+        count=execute("SELECT count(*) FROM relay_reviews WHERE owner=?", (owner,)).fetchone()[0]
+    return {"reviewer":owner,"synced":count}
+
 @app.post("/reviews")
-def create(review: Review, response: Response) -> Review:
-    with closing(sqlite3.connect(DB, timeout=5)) as db, db:
-        result = db.execute(
-            "INSERT INTO reviews(id,task,choice) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",
-            (review.id, review.task, review.choice))
+def create(review: Review, response: Response, owner: str = Depends(access)) -> Review:
+    with transaction() as execute:
+        result = execute(
+            """INSERT INTO relay_reviews(owner,id,task,choice) VALUES(?,?,?,?)
+               ON CONFLICT(owner,id) DO NOTHING""",
+            (owner, review.id,review.task,review.choice))
         if result.rowcount:
             response.status_code = 201
         else:
-            saved = db.execute("SELECT task,choice FROM reviews WHERE id=?", (review.id,)).fetchone()
+            saved = execute("SELECT task,choice FROM relay_reviews WHERE owner=? AND id=?",
+                            (owner,review.id)).fetchone()
             if saved != (review.task, review.choice):
                 raise HTTPException(409, "This ID already has a different decision.")
     return review

@@ -1,5 +1,10 @@
+import {instrument,wrap} from './monitoring';
+import * as SecureStore from 'expo-secure-store';
+import * as Network from 'expo-network';
+import {login,restore,storageKey} from './session';
+import type {Session} from './session';
 import React, {useEffect, useReducer, useRef, useState} from 'react';
-import {AppState, Pressable, ScrollView, StatusBar, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, AppState, TextInput, Pressable, ScrollView, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import Storage from 'expo-sqlite/kv-store';
 import {randomUUID} from 'expo-crypto';
@@ -7,8 +12,8 @@ import {Ledger, cases, choices, correct, localDemo, transport} from './core';
 import type {Choice} from './core';
 
 const api = process.env.EXPO_PUBLIC_RELAY_API;
-const key = api ? 'relay:v1:'+api : 'relay:v1:demo';
-const store = {read:()=>Storage.getItemSync(key),write:(s:string)=>Storage.setItemSync(key,s)};
+const credentials='relay.session.v2';
+
 const violet='#5441d9', navy='#15213a', muted='#516078', teal='#08705a';
 
 function Action({label,press,disabled=false,secondary=false}:{
@@ -20,10 +25,16 @@ function Action({label,press,disabled=false,secondary=false}:{
   </Pressable>;
 }
 
-function ReviewDesk(){
+function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>void}){
+  const key=storageKey(session);
+  const store={read:()=>Storage.getItemSync(key),write:(value:string)=>Storage.setItemSync(key,value)};
+  const api=session?.origin;
   const [,redraw]=useReducer((n:number)=>n+1,0);
   const [engine]=useState(()=>{
-    try{return new Ledger(store,api?transport(api):localDemo,randomUUID,()=>redraw())}
+    try{
+      const send=session?transport(session.origin,session.token):localDemo;
+      return new Ledger(store,record=>instrument(()=>send(record)),randomUUID,()=>redraw());
+    }
     catch{return null}
   });
   const [selected,select]=useState<Choice|null>(null);
@@ -34,9 +45,15 @@ function ReviewDesk(){
     if(!engine)return;
     void engine.sync();
     const listener=AppState.addEventListener('change',state=>{if(state==='active')void engine.sync()});
-    return ()=>listener.remove();
-  },[engine]);
-  if(!engine)return <Text style={s.body}>Could not read this session. Saved data has been left intact. Reopen the app to retry.</Text>;
+    const network=api?Network.addNetworkStateListener(event=>{
+      if(event.isConnected&&event.isInternetReachable!==false)void engine.sync();
+    }):null;
+    const timer=api?setInterval(()=>{
+      if(AppState.currentState==='active'&&engine.retryable)void engine.sync();
+    },30000):null;
+    return ()=>{listener.remove();network?.remove();if(timer)clearInterval(timer)};
+  },[engine,api]);
+  if(!engine)return <View style={s.desk}><Text style={s.body}>Could not read this session. Saved data has been left intact. Reopen the app to retry.</Text>{session&&<Action secondary label="Sign out" press={signOut}/>}</View>;
   const {rows,paused}=engine.state;
   const index=detail??rows.length, item=cases[index], saved=rows[index];
   const complete=rows.length===cases.length;
@@ -54,7 +71,7 @@ function ReviewDesk(){
         <Text style={s.small}>{paused?'Resume sync':status+' · Pause'}</Text>
       </Pressable>
     </View>
-    <Text style={s.small}>{api?'API mode':'Practice · simulated sync'}  /  {rows.length} of {cases.length} reviewed{paused?' · '+engine.pending+' queued':''}</Text>
+    <Text style={s.small}>{session?'Reviewer · '+session.reviewer:'Practice · simulated sync'}  /  {rows.length} of {cases.length} reviewed{paused?' · '+engine.pending+' queued':''}</Text>
     <View style={{flexDirection:'row',gap:5}}>
       {cases.map((c,i)=><View key={c.id} style={{flex:1,borderRadius:4,height:5,backgroundColor:rows[i]?violet:'#dde0ee'}}/>)}
     </View>
@@ -99,13 +116,61 @@ function ReviewDesk(){
       </Pressable>)}
       <Action label={engine.pending?'Sync before restarting':'Start new session'} disabled={engine.busy||!!engine.pending} press={()=>safe(()=>{if(engine.restart())go(null)})}/>
     </>}
+    {session&&<>
+      <Action label="Sign out" secondary disabled={engine.busy} press={signOut}/>
+      <Text style={s.small}>Signing out removes the access key. Saved practice decisions stay on this device for the same reviewer.</Text>
+    </>}
   </ScrollView>
 }
-export default function App(){
+function Workspace(){
+  const [session,setSession]=useState<Session|null>(null);
+  const [loading,pending]=useState(!!api);
+  const [message,explain]=useState('');
+  const [key,change]=useState('');
+  useEffect(()=>{
+    if(!api)return;
+    SecureStore.getItemAsync(credentials).then(raw=>setSession(restore(raw,api)))
+      .catch(()=>explain('Unable to restore access. Sign in again.')).finally(()=>pending(false));
+  },[]);
+  async function signIn(){
+    if(!api||loading)return;
+    pending(true);explain('');
+    try{
+      const next=await login(api,key);
+      await SecureStore.setItemAsync(credentials,JSON.stringify(next),
+        {keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});
+      change('');setSession(next);
+    }catch{explain('Could not sign in. Check your connection and access key.')}
+    finally{pending(false)}
+  }
+  async function signOut(){
+    try{
+      await SecureStore.deleteItemAsync(credentials);
+      setSession(null);explain('');
+    }catch{explain('Could not clear the saved key. Please retry.')}
+  }
+  if(!api||session)return <>
+    {message?<Text accessibilityRole="alert" style={s.body}>{message}</Text>:null}
+    <ReviewDesk session={session} signOut={signOut}/>
+  </>;
+  return <ScrollView contentContainerStyle={s.desk} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <Text style={s.brand}>◈ Relay</Text>
+    <Text style={s.kicker}>REVIEW WORKSPACE</Text>
+    <Text accessibilityRole="header" style={s.h1}>Sign in to sync your reviews</Text>
+    <Text style={s.body}>Use the access key from your workspace administrator. Your queue stays on this device when you go offline.</Text>
+    <TextInput accessibilityLabel="Reviewer access key" secureTextEntry autoCapitalize="none" autoCorrect={false}
+      placeholder="Reviewer access key" placeholderTextColor={muted} style={[s.option,s.body]} maxLength={64}
+      value={key} onChangeText={change} editable={!loading} onSubmitEditing={signIn}/>
+    {message?<Text accessibilityRole="alert" style={s.body}>{message}</Text>:null}
+    {loading?<ActivityIndicator color={violet}/>:<Action label="Sign in" press={signIn} disabled={!key.trim()}/>}
+  </ScrollView>
+}
+function App(){
   return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:'#f5f6fb'}}>
-    <StatusBar barStyle="dark-content"/><ReviewDesk/>
+    <StatusBar barStyle="dark-content"/><Workspace/>
   </SafeAreaView></SafeAreaProvider>
 }
+export default process.env.EXPO_PUBLIC_SENTRY_DSN?wrap(App):App;
 const s=StyleSheet.create({
   desk:{width:'100%',maxWidth:620,alignSelf:'center',paddingHorizontal:20,paddingTop:12,paddingBottom:40,gap:12},
   row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap'},
