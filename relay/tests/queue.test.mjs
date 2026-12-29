@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Ledger,choices,cases,correct,localDemo,load} from '../core.ts';
+import {Ledger,choices,cases,correct,localDemo,load,transport} from '../core.ts';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
 function memory(){
   let value=null;
@@ -48,4 +48,33 @@ test('completed offline session cannot discard pending decisions',async()=>{
 });
 test('wrong answer is recorded and does not earn credit',()=>{
  const q=start();q.decide('parcel','Supported');assert.equal(correct(q.state.rows[0]),false)
+});
+test('permanent failures do not resend on background triggers or a new decision',async()=>{
+ let canSend=false;const sent=[];
+ const q=start(memory(),async r=>{sent.push(r.id);if(!canSend)throw Error('Conflict');return r});
+ submit(q);await wait();assert.equal(q.blocked,true);assert.equal(q.retryable,false);
+ await q.sync();await q.sync();
+ submit(q,1);await wait();
+ assert.equal(sent.length,1);assert.equal(q.pending,2);assert.match(q.notice,/Conflicting receipt/);
+ canSend=true;await q.sync(true);
+ assert.deepEqual(sent,[q.state.rows[0].id,q.state.rows[0].id,q.state.rows[1].id]);
+ assert.equal(q.pending,0);
+});
+test('suspending before credentials are removed prevents new writes or sends',async()=>{
+ const calls=[];const q=start(memory(),async r=>{calls.push(r);return r});
+ q.pause(true);submit(q);
+ assert.ok(q.suspend());assert.equal(q.suspend(),false);
+ q.pause(false);await q.sync(true);assert.equal(submit(q,1),false);
+ assert.equal(calls.length,0);assert.equal(q.pending,1);assert.equal(q.state.paused,true);
+ q.resume();q.pause(false);await wait();assert.equal(calls.length,1);assert.equal(q.pending,0);
+});
+test('authenticated transport never follows redirects',async t=>{
+ const record={id:'r-parcel',task:'parcel',choice:'Incorrect'};
+ const send=t.mock.method(globalThis,'fetch',async (url,options)=>{
+   assert.equal(url,'https://example.test/reviews');
+   assert.equal(options.redirect,'error');
+   return Response.json(record);
+ });
+ assert.deepEqual(await transport('https://example.test','secret')(record),record);
+ assert.equal(send.mock.callCount(),1);
 });

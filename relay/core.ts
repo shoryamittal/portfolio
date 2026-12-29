@@ -47,7 +47,7 @@ export function load(store:Store, uuid:()=>string):State {
 // Serial outbox: commit locally before transport, merge acknowledgments into latest state.
 export class Ledger {
   store:Store; state:State; send:Send; changed:()=>void; uuid:()=>string;
-  busy=false; notice=''; retryable=false;
+  busy=false; notice=''; retryable=false; blocked=false; suspended=false;
   constructor(store:Store, send:Send, uuid:()=>string, changed:()=>void){
     this.store=store; this.uuid=uuid; this.state=load(store,uuid);
     this.send=send; this.changed=changed;
@@ -58,22 +58,35 @@ export class Ledger {
     this.state=s;
     this.changed();
   }
-  pause(value:boolean){ this.commit({...this.state,paused:value}); if(!value) void this.sync() }
+  // Suspend synchronously before asynchronous credential removal. Background triggers
+  // must not restart transmission with the old key during sign-out.
+  suspend(){
+    if(this.busy||this.suspended)return false;
+    this.suspended=true;this.changed();return true;
+  }
+  resume(){this.suspended=false;this.changed();void this.sync()}
+  pause(value:boolean){
+    if(this.suspended)return;
+    this.commit({...this.state,paused:value});
+    if(!value)void this.sync(true)
+  }
   decide(task:string,choice:Choice){
     const s=this.state;
-    if(cases[s.rows.length]?.id!==task||!choices.includes(choice))return false;
-    this.notice='';
+    if(this.suspended||cases[s.rows.length]?.id!==task||!choices.includes(choice))return false;
+    if(!this.blocked)this.notice='';
     this.commit({...s,rows:[...s.rows,{id:s.session+'-'+task,task,choice,sent:false}]});
     void this.sync();
     return true;
   }
   restart(){
-    if(this.busy||this.pending||this.state.rows.length!==cases.length)return false;
+    if(this.suspended||this.busy||this.pending||this.state.rows.length!==cases.length)return false;
     this.notice='';this.commit({session:this.uuid(),rows:[],paused:false});return true;
   }
-  async sync(){
-    if(this.busy||this.state.paused||!this.pending)return;
-    this.busy=true;this.retryable=false;this.notice='';this.changed();
+  async sync(manual=false){
+    // An authentication failure, conflict or invalid receipt needs human action.
+    // Reconnect/foreground events may retry transient failures, not terminal ones.
+    if(this.suspended||this.busy||this.state.paused||!this.pending||this.blocked&&!manual)return;
+    this.busy=true;this.retryable=false;this.blocked=false;this.notice='';this.changed();
     try{
       while(!this.state.paused){
         const next=this.state.rows.find(x=>!x.sent);
@@ -86,6 +99,7 @@ export class Ledger {
     }catch(e){
       const reason=e instanceof Error?e.message:'';
       this.retryable=!['Conflict','Unauthorized','Invalid','Mismatched receipt'].includes(reason);
+      this.blocked=!this.retryable;
       this.notice=reason==='Unauthorized'?'Access expired. Sign out and enter a new key for the same reviewer.':
         reason==='Conflict'?'Conflicting receipt. Review the server record.':
         this.retryable?'Saved locally. Retry when connected.':'Review rejected. Your local copy is safe.';
@@ -99,7 +113,7 @@ export function transport(url:string, token:string):Send{
     try{
       const response=await fetch(url.replace(/\/$/,'')+'/reviews',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-        body:JSON.stringify(record),signal:controller.signal});
+        body:JSON.stringify(record),signal:controller.signal,redirect:'error'});
       if(!response.ok)throw Error(response.status===409?'Conflict':response.status===401?'Unauthorized':
         response.status===422?'Invalid':'Unavailable');
       return await response.json() as Receipt;

@@ -5,3 +5,9 @@ node_modules/
 .env.*
 *.log
 .openai/
+
+# Generated benchmark outputs (browser report is checked in)
+groundcheck/results/
+groundcheck/results-run.json
+__pycache__/
+*.pyc
