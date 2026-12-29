@@ -32,6 +32,7 @@ for (const id of ['relay','cinepulse','pitchviva','agrinex','sentinel','leads','
 assert.match(html, /href="relay\/"/);
 assert.equal([...html.matchAll(/class="tech-method"/g)].length,8);
 assert.match(html,/id="technical"/);
+assert.equal([...html.matchAll(/class="reviewer-card"/g)].length,4);
 assert.ok(existsSync(resolve(publicDir,'relay/index.html')));
 for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
  const syntax = spawnSync(process.execPath, ['--check'], {input:script,encoding:'utf8'});
