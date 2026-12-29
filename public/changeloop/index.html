@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en-IN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChangeLoop · A five-batch shift | Shorya Mittal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2ee;color:#163145;font:16px/1.5 Arial, sans-serif}main{width:min(960px,94%);margin:0 auto;padding:25px 0 40px}
+header,.line,.foot,footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #bdcdca;padding:0 0 16px}header b{display:flex;align-items:center;gap:9px;font-size:21px;letter-spacing:-.7px}small,header span{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:650;color:#486367}
+h1{font:600 clamp(28px,4.4vw,44px)/1.12 Georgia,serif;letter-spacing:-1.2px;margin:24px 0 10px}
+p{margin:6px 0 15px}p.lead{max-width:830px;color:#385265}article{background:white;padding:clamp(16px,3vw,28px);border-radius:18px;border:1px solid #ccdad6;box-shadow:0 6px 18px #15372e08}fieldset{border:0;margin:0;padding:0;min-width:0}legend,h3{padding:0;margin:0;font-size:17px;font-weight:700}
+.buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:13px 0 18px;padding:5px;background:#edf3f1;border-radius:12px}label{text-align:center;display:block;font-weight:620;cursor:pointer;border-radius:8px;font-size:15px;padding:10px 3px}label:hover{background:#d8e7e2}
+.choice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.state{display:none}
+.metrics{padding:22px 0;display:grid;grid-template-columns:repeat(3,1fr);background:#112f41;border-radius:12px;color:white}
+.metrics div{padding:0 9%;border-left:1px solid #426073}.metrics div:first-child{border:0;color:#87efd0}.metrics span,.metrics small{color:#d6e3eb;font-size:13px}.metrics strong{display:block;font:700 clamp(23px,4vw,39px)/1.4 system-ui;letter-spacing:-1.3px;font-variant-numeric:tabular-nums}i{font:500 19px system-ui}
+.line{margin:22px 0 12px}em{font-size:13px;font-style:normal;color:#0b5a49;background:#dff4eb;padding:4px 12px;border-radius:20px;font-weight:650}
+.batches{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.batch{padding:12px;border-radius:9px;border:1px solid #dce3e3;background:#fbfcfc}
+.swatch{display:block;height:9px;border-radius:4px;margin-bottom:6px;box-shadow:inset 0 0 0 1px #0001}
+.batch b{display:block;font-size:15px}.batch small{letter-spacing:.2px;font-size:11px}.batch div span,.foot,footer{font-size:13px;color:#4b636b}.take{margin:17px 0;font-size:15px}.foot{border-top:1px solid #d8e3df;padding-top:12px}
+details{background:#fff;border-radius:10px;border:1px solid #d6e4df;margin-top:12px;padding:12px 18px}summary{cursor:pointer;font-weight:620}details p{font-size:15px;margin:12px 0 3px}a{color:#056559;text-underline-offset:3px}footer{margin:20px 3px 0}a:focus-visible,summary:focus-visible{outline:3px solid #dfa140}
+@media(max-width:745px){.batches{grid-template-columns:1fr}.batch{display:flex;align-items:center;gap:8px;padding:8px}.swatch{height:32px;width:7px;margin:0}.batch div{flex:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}.batch b{font-size:14px}.metrics div{padding:0 6%}.metrics small{letter-spacing:.1px;font-size:11px}.buttons{grid-template-columns:1fr 1fr}}
+@media(max-width:530px){.metrics{display:block;padding:10px 14px}.metrics div{padding:5px 0;display:flex;align-items:center;justify-content:space-between;border:0}.metrics span{display:none}.metrics strong{font-size:23px}.batch small{width:78px}.batch div span{font-size:12px}.batch b{font-size:13px}.batch small{font-size:10px}header span{font-size:10px}}
+label{min-height:44px}header b svg,.swatch{margin-right:8px}
+@media(max-width:530px){header span{display:block;margin-top:5px}.batch div{display:grid;grid-template-columns:1fr auto;gap:1px 6px}.batch div span{grid-column:2;grid-row:1/3}.batch small{width:auto}.batch b{grid-column:1}.line h3{margin-bottom:4px}.metrics small{font-size:10px}label{font-size:14px}}
+@media print{body{background:white}.metrics{print-color-adjust:exact}article{break-inside:avoid}}
+#k0:checked~.buttons label[for=k0]{background:#0a6963;color:white} #k0:checked~#s0{display:block} #k0:focus-visible~.buttons label[for=k0]{outline:3px solid #ef9f36;outline-offset:1px}#k1:checked~.buttons label[for=k1]{background:#0a6963;color:white} #k1:checked~#s1{display:block} #k1:focus-visible~.buttons label[for=k1]{outline:3px solid #ef9f36;outline-offset:1px}#k3:checked~.buttons label[for=k3]{background:#0a6963;color:white} #k3:checked~#s3{display:block} #k3:focus-visible~.buttons label[for=k3]{outline:3px solid #ef9f36;outline-offset:1px}#k5:checked~.buttons label[for=k5]{background:#0a6963;color:white} #k5:checked~#s5{display:block} #k5:focus-visible~.buttons label[for=k5]{outline:3px solid #ef9f36;outline-offset:1px}
+:root{color-scheme:light}
+.identity{display:block;color:#496269;margin-top:.35rem}
+.context{display:flex;align-items:baseline;gap:.5rem 1rem;flex-wrap:wrap;margin:14px 0 22px;padding:11px 15px;background:#e0ede6;border:1px solid #bdd4c8;border-radius:10px;color:#21483b}
+.context strong{font-size:.875rem}.context span{font-size:.875rem}
+.metrics small{letter-spacing:.2px;text-transform:none;font-size:.84rem}
+.metrics span{display:block}
+.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.compare div{padding:12px;border-radius:10px;background:#edf3f1;border:1px solid #d3e2db}
+.compare .rejected{background:#fbede7;border-color:#e9c8b9;color:#722d20}
+.compare strong,.compare span{display:block}.compare span{font-size:.86rem}
+.review-notes{position:relative;margin:20px 0 0;padding:15px 18px;border-left:4px solid #0a6963;background:#e0ede6;border-radius:0 12px 12px 0}
+.review-notes p{margin:6px 0 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:530px){.compare{grid-template-columns:1fr}.metrics div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.metrics div strong{grid-column:2;grid-row:1 / span 2}.metrics span{font-size:.75rem}.context{gap:.2rem}.identity{margin:0}}
+</style>
+<main><header><b><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#0a6963"/><path d="M23 11A9 9 0 1 0 23 21M10 16h11l-3-3m3 3-3 3" fill="none" stroke="#adf7dd" stroke-width="2.3" stroke-linecap="round"/></svg>ChangeLoop</b><span>Tirupur reference case · Simulation</span></header>
+<h1>Can changing the order save water?</h1>
+<p class="lead">Five textile dye batches are due. ChangeLoop compares batch orders and rinse strategies for the shift, then rejects any option that misses a firm deadline. Lock the first batch to see how much freshwater an on-time plan can still save.</p>
+<div class="context"><strong>Five-batch simulation</strong><span>Precomputed Python model results, not measured plant savings.</span></div>
+<div class="sr-only" id="scenario-announcement" role="status" aria-live="polite"></div>
+<article aria-label="ChangeLoop scenario explorer"><fieldset><legend>How much of the arrival order is fixed?</legend><input class="choice" id="k0" type="radio" name="setting" aria-controls="s0" checked><input class="choice" id="k1" type="radio" name="setting" aria-controls="s1"><input class="choice" id="k3" type="radio" name="setting" aria-controls="s3"><input class="choice" id="k5" type="radio" name="setting" aria-controls="s5"><div class="buttons"><label for="k0">All movable</label><label for="k1">First fixed</label><label for="k3">First 3 fixed</label><label for="k5">All fixed</label></div><section id="s0" class="state" aria-label="All movable">
+ <div class="metrics"><div><small>Less freshwater</small><strong>720 <i>L</i></strong><span>vs. arrival order</span></div><div><small>Shift intake</small><strong>11,187 <i>L</i></strong><span>from 11,907 L</span></div><div><small>Modelled cost</small><strong>₹26,038</strong><span>from ₹33,897</span></div></div>
+ <div class="line"><h3>Recommended order</h3><em>5 of 5 on time</em></div>
+ <div class="batches"><div class="batch"><span class="swatch" style="background-color:#e8dfcc"></span><div><small>L-4416</small><b>Ecru Natural</b><span>Ends at 1.10 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#1b2a52"></span><div><small>L-4412</small><b>Deep Indigo</b><span>Ends at 3.67 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#cfe8d8"></span><div><small>L-4413</small><b>Pale Mint</b><span>Ends at 5.50 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#c98a95"></span><div><small>L-4414</small><b>Dusty Rose</b><span>Ends at 7.33 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#17181c"></span><div><small>L-4415</small><b>Carbon Black</b><span>Ends at 10.27 h</span></div></div></div><p class="take">Moving the palest batch to the front avoids a final change from carbon black to ecru.</p>
+ <div class="foot"><span>132 feasible schedules</span><span>Counter-current rinse</span></div></section><section id="s1" class="state" aria-label="First fixed">
+ <div class="metrics"><div><small>Less freshwater</small><strong>480 <i>L</i></strong><span>vs. arrival order</span></div><div><small>Shift intake</small><strong>11,427 <i>L</i></strong><span>from 11,907 L</span></div><div><small>Modelled cost</small><strong>₹27,050</strong><span>from ₹33,897</span></div></div>
+ <div class="line"><h3>Recommended order</h3><em>5 of 5 on time</em></div>
+ <div class="batches"><div class="batch"><span class="swatch" style="background-color:#1b2a52"></span><div><small>L-4412 · Fixed</small><b>Deep Indigo</b><span>Ends at 2.57 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#cfe8d8"></span><div><small>L-4413</small><b>Pale Mint</b><span>Ends at 4.40 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#e8dfcc"></span><div><small>L-4416</small><b>Ecru Natural</b><span>Ends at 5.87 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#c98a95"></span><div><small>L-4414</small><b>Dusty Rose</b><span>Ends at 7.70 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#17181c"></span><div><small>L-4415</small><b>Carbon Black</b><span>Ends at 10.63 h</span></div></div></div><p class="take">Deep Indigo must start first. Ecru can still move ahead of the two darkest remaining batches.</p>
+ <div class="foot"><span>84 feasible schedules</span><span>Counter-current rinse</span></div></section><section id="s3" class="state" aria-label="First 3 fixed">
+ <div class="metrics"><div><small>Less freshwater</small><strong>240 <i>L</i></strong><span>vs. arrival order</span></div><div><small>Shift intake</small><strong>11,667 <i>L</i></strong><span>from 11,907 L</span></div><div><small>Modelled cost</small><strong>₹28,063</strong><span>from ₹33,897</span></div></div>
+ <div class="line"><h3>Recommended order</h3><em>5 of 5 on time</em></div>
+ <div class="batches"><div class="batch"><span class="swatch" style="background-color:#1b2a52"></span><div><small>L-4412 · Fixed</small><b>Deep Indigo</b><span>Ends at 2.57 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#cfe8d8"></span><div><small>L-4413 · Fixed</small><b>Pale Mint</b><span>Ends at 4.40 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#c98a95"></span><div><small>L-4414 · Fixed</small><b>Dusty Rose</b><span>Ends at 6.23 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#e8dfcc"></span><div><small>L-4416</small><b>Ecru Natural</b><span>Ends at 8.07 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#17181c"></span><div><small>L-4415</small><b>Carbon Black</b><span>Ends at 11.00 h</span></div></div></div><p class="take">Only the last two positions can change. The model puts Ecru before Carbon Black.</p>
+ <div class="foot"><span>8 feasible schedules</span><span>Counter-current rinse</span></div></section><section id="s5" class="state" aria-label="All fixed">
+ <div class="metrics"><div><small>Less freshwater</small><strong>0 <i>L</i></strong><span>vs. arrival order</span></div><div><small>Shift intake</small><strong>11,907 <i>L</i></strong><span>from 11,907 L</span></div><div><small>Modelled cost</small><strong>₹29,075</strong><span>from ₹33,897</span></div></div>
+ <div class="line"><h3>Recommended order</h3><em>5 of 5 on time</em></div>
+ <div class="batches"><div class="batch"><span class="swatch" style="background-color:#1b2a52"></span><div><small>L-4412 · Fixed</small><b>Deep Indigo</b><span>Ends at 2.57 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#cfe8d8"></span><div><small>L-4413 · Fixed</small><b>Pale Mint</b><span>Ends at 4.40 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#c98a95"></span><div><small>L-4414 · Fixed</small><b>Dusty Rose</b><span>Ends at 6.23 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#17181c"></span><div><small>L-4415 · Fixed</small><b>Carbon Black</b><span>Ends at 9.17 h</span></div></div><div class="batch"><span class="swatch" style="background-color:#e8dfcc"></span><div><small>L-4416 · Fixed</small><b>Ecru Natural</b><span>Ends at 11.37 h</span></div></div></div><p class="take">With the order fixed, the recommended rinse strategy cuts modelled cost but leaves freshwater use unchanged.</p>
+ <div class="foot"><span>4 feasible schedules</span><span>Counter-current rinse</span></div></section></fieldset></article>
+<details open><summary>Why reject the lowest-water plan?</summary>
+<p>Compare the default case with all batches movable:</p>
+<div class="compare" aria-label="Default scenario trade-off">
+<div><strong>Arrival order</strong><span>11,907 L · no missed deadlines</span></div>
+<div><strong>Recommended</strong><span>11,187 L · no missed deadlines</span></div>
+<div class="rejected"><strong>Rejected</strong><span>5,889 L · 2 h 36 min late</span></div>
+</div>
+<p>The rejected plan puts Deep Indigo fourth. It finishes at hour 6.60 against a firm deadline of hour 4.00. The model does not trade that deadline for water savings.</p></details>
+<details><summary>Would you spend ₹3,946 to save another 4,818 litres?</summary><p>Keeping the same batch order, the recommended rinse-only plan uses 11,187 L and costs ₹26,038. Combining that rinse with low-salt chemistry uses 6,369 L and costs ₹29,984. Both finish on time. The recommended plan wins under the demo’s default weights; a plant valuing scarce water differently could choose the combined plan.</p></details>
+<details><summary>How the comparison works</summary><p>The arrival order is Deep Indigo, Pale Mint, Dusty Rose, Carbon Black and Ecru Natural. The baseline uses conventional rinsing. Across 120 orders and four process strategies, 132 of 480 schedules meet the model’s constraints and 48 have zero lateness. Each setting filters those schedules by the fixed positions and uses the lowest weighted cost, including water stress, carbon and delay penalties.</p>
+<p>This page displays precomputed model results. Hours are decimal hours from shift start. Intake and cost are rounded. The simulation excludes a later wash-off release. Cost estimates depend on the demo’s assumed prices and weights; they are not audited operating costs.</p></details>
+<section class="review-notes" aria-labelledby="next-test"><h3 id="next-test">What I would test next</h3>
+<p>Replay one completed shift without changing production. Ask the planner which batches were locked at shift start. Compare the model’s arrival-order baseline with metered freshwater over the same shift, and log which proposed moves the planner confirms were feasible.</p></section>
+<footer><span>Shorya Ashish Mittal · Modelled results only</span><a href="https://github.com/shoryamittal/Changeloop-water-intelligence-/blob/main/core/optimizer.py">View the Python model ↗</a></footer></main>
+<script>
+const scenarios = {
+ k0: 'All movable: 720 litres less freshwater. Five of five on time.',
+ k1: 'First batch fixed: 480 litres less freshwater. Five of five on time.',
+ k3: 'First three fixed: 240 litres less freshwater. Five of five on time.',
+ k5: 'All fixed: no freshwater savings. Five of five on time.'
+};
+document.querySelector('fieldset').addEventListener('change', event => {
+ const message = scenarios[event.target.id];
+ if (message) document.getElementById('scenario-announcement').textContent = message;
+});
+</script></html>

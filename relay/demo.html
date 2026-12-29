@@ -14,15 +14,15 @@ ol{margin:15px 0 0;padding:0;list-style:none}li{position:relative;padding:7px 0 
 @media(max-width:720px){main{max-width:540px;padding:0 16px 12px}nav{padding:14px 0}.grid{display:block}header{margin:18px 0 14px}.panel{padding:18px;border-radius:17px}.claim,.choices{margin-top:12px}.claim p{font-size:18px;margin-top:7px}.pill{font-size:12px;padding:13px 11px}.brand{font-size:24px;gap:6px}.brand svg{width:28px}li{font-size:15px;padding-block:6px}ol{margin-top:6px}.choice{min-height:46px;padding:11px}.choices{gap:9px}h2{font-size:19px}footer{font-size:12px}h1{margin:4px 0 13px}.note{margin-bottom:1px}footer{padding-block:18px}}
 </style>
 <main>
-<nav><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5940d9"/><path fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" d="M9 17l7-7 7 7m-10 2 7 7 7-7"/></svg>Relay</div><button class="pill" id="sync"></button></nav>
+<nav><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#5940d9"/><path fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" d="M9 17l7-7 7 7m-10 2 7 7 7-7"/></svg>Relay</div><button class="pill" id="sync" disabled>Loading queue…</button></nav>
 <div class="help" id="msg" role="status"></div><div id="app"></div>
-<footer><span>Practice mode · Simulated sync · Synthetic cases</span><a href="https://github.com/shoryamittal/portfolio/tree/main/relay">Source code ↗</a></footer>
+<footer><span id="mode">Practice mode · Simulated sync · Synthetic cases</span><a href="https://github.com/shoryamittal/portfolio/tree/main/relay">Source code ↗</a></footer>
 </main>
 <script type="module">
 /*CORE*/
 const app=document.querySelector('#app'),sync=document.querySelector('#sync'),msg=document.querySelector('#msg');
 let pick=null,review=null,engine;
-const store={read:()=>localStorage.getItem('relay-demo-v1'),write:t=>localStorage.setItem('relay-demo-v1',t)};
+const queueKey='relay-demo-v1';
 function safe(fn){try{msg.textContent='';fn()}catch{msg.textContent='Storage unavailable. Allow local storage and reload to continue.'}}
 const spark='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#bbb2ff" d="M10 2Q10 12 0 12Q10 12 10 22Q10 12 20 12Q10 12 10 2M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg>';
 function setView(n){review=n;pick=null;render();window.scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
@@ -48,9 +48,35 @@ function render(){
  options.forEach((b,j)=>b.onclick=()=>{pick=choices[j];options.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false});
  submit.onclick=()=>safe(()=>{if(pick&&engine.decide(c.id,pick))setView(i)});
 }
-safe(()=>{
+function start(storage,tabOnly=false){
+ const store={read:()=>storage.getItem(queueKey),write:t=>storage.setItem(queueKey,t)};
  engine=new Ledger(store,localDemo,()=>crypto.randomUUID(),render);
+ sync.disabled=false;
  sync.onclick=()=>safe(()=>engine.pause(!engine.state.paused));
+ if(tabOnly)document.querySelector('#mode').textContent+=' · This tab only';
  render();void engine.sync();
-});
+}
+async function ownQueue(){
+ // Keep one active writer for the shared browser queue. Two independent
+ // Ledger snapshots must never overwrite each other's localStorage records.
+ if(!navigator.locks){
+   safe(()=>start(sessionStorage,true));return;
+ }
+ msg.textContent='Waiting for the saved review queue. If another Relay tab is open, close it to continue here.';
+ sync.textContent='Waiting for queue';
+ try{
+   await navigator.locks.request(queueKey,async()=>{
+     msg.textContent='';
+     try{start(localStorage)}catch{
+       msg.textContent='Could not open the saved queue. No data was changed. Check browser storage and reload.';
+       return;
+     }
+     await new Promise(resolve=>window.addEventListener('pagehide',()=>{
+       sync.disabled=true;app.inert=true;resolve();
+     },{once:true}));
+   });
+ }catch{msg.textContent='Could not obtain the review queue. Reload to retry; saved data was not cleared.'}
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+void ownQueue();
 </script></html>

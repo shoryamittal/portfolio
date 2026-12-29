@@ -25,7 +25,7 @@ function Action({label,press,disabled=false,secondary=false}:{
   </Pressable>;
 }
 
-function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>void}){
+function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>Promise<boolean>}){
   const key=storageKey(session);
   const store={read:()=>Storage.getItemSync(key),write:(value:string)=>Storage.setItemSync(key,value)};
   const api=session?.origin;
@@ -62,11 +62,15 @@ function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>void}){
     try{warn('');work()}catch{warn('Could not save. Check device storage and try again.')}
   }
   function go(n:number|null){show(n);select(null);scroll.current?.scrollTo({y:0,animated:false})}
-  const status=engine.busy?'Syncing…':engine.pending?engine.pending+' queued':api?'Synced':'Local demo';
+  async function leave(){
+    if(!engine?.suspend())return;
+    if(!await signOut())engine.resume();
+  }
+  const status=engine.suspended?'Signing out…':engine.busy?'Syncing…':engine.pending?engine.pending+' queued':api?'Synced':'Local demo';
   return <ScrollView ref={scroll} contentContainerStyle={s.desk}>
     <View style={s.row}>
       <Text style={s.brand}><Text style={{color:violet}}>◈ </Text>Relay</Text>
-      <Pressable accessibilityRole="switch" accessibilityState={{checked:paused}} accessibilityLabel="Pause sync"
+      <Pressable accessibilityRole="switch" accessibilityState={{checked:paused,disabled:engine.suspended}} accessibilityLabel="Pause sync" disabled={engine.suspended}
         onPress={()=>safe(()=>engine.pause(!paused))} style={s.status}>
         <Text style={s.small}>{paused?'Resume sync':status+' · Pause'}</Text>
       </Pressable>
@@ -76,7 +80,7 @@ function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>void}){
       {cases.map((c,i)=><View key={c.id} style={{flex:1,borderRadius:4,height:5,backgroundColor:rows[i]?violet:'#dde0ee'}}/>)}
     </View>
     {(error||engine.notice)?<Text accessibilityLiveRegion="polite" style={s.body}>{error||engine.notice}</Text>:null}
-    {engine.pending>0&&!paused&&!engine.busy?<Action label="Retry sync" secondary press={()=>void engine.sync()}/>:null}
+    {engine.pending>0&&!paused&&!engine.busy?<Action label="Retry sync" secondary disabled={engine.suspended} press={()=>void engine.sync(true)}/>:null}
     {item?<>
       <Text style={s.kicker}>{item.topic.toUpperCase()}</Text>
       <Text accessibilityRole="header" style={s.h1}>{item.title}</Text>
@@ -102,7 +106,7 @@ function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>void}){
           onPress={()=>select(c)} key={c} style={[s.option,c===selected&&s.active]}>
           <View style={[s.dot,c===selected&&{borderColor:violet,borderWidth:6}]}/><Text style={s.body}>{c}</Text>
         </Pressable>)}
-        <Action label="Submit review" disabled={!selected} press={()=>safe(()=>{
+        <Action label="Submit review" disabled={!selected||engine.suspended} press={()=>safe(()=>{
           if(selected&&engine.decide(item.id,selected))go(index)
         })}/>
       </>}
@@ -114,10 +118,10 @@ function ReviewDesk({session,signOut}:{session:Session|null;signOut:()=>void}){
         <Text style={s.strong}>{cases[i].title}</Text>
         <Text style={s.small}>{correct(r)?'Match':'Revisit'} · {r.choice} · {r.sent?(api?'Synced':'Simulated'):'Queued'}</Text>
       </Pressable>)}
-      <Action label={engine.pending?'Sync before restarting':'Start new session'} disabled={engine.busy||!!engine.pending} press={()=>safe(()=>{if(engine.restart())go(null)})}/>
+      <Action label={engine.pending?'Sync before restarting':'Start new session'} disabled={engine.suspended||engine.busy||!!engine.pending} press={()=>safe(()=>{if(engine.restart())go(null)})}/>
     </>}
     {session&&<>
-      <Action label="Sign out" secondary disabled={engine.busy} press={signOut}/>
+      <Action label="Sign out" secondary disabled={engine.busy||engine.suspended} press={()=>void leave()}/>
       <Text style={s.small}>Signing out removes the access key. Saved practice decisions stay on this device for the same reviewer.</Text>
     </>}
   </ScrollView>
@@ -146,8 +150,8 @@ function Workspace(){
   async function signOut(){
     try{
       await SecureStore.deleteItemAsync(credentials);
-      setSession(null);explain('');
-    }catch{explain('Could not clear the saved key. Please retry.')}
+      setSession(null);explain('');return true;
+    }catch{explain('Could not clear the saved key. Please retry.');return false;}
   }
   if(!api||session)return <>
     {message?<Text accessibilityRole="alert" style={s.body}>{message}</Text>:null}

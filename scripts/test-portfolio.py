@@ -25,7 +25,7 @@ def test_layout(browser, url, width, height):
     page.goto(url)
     page.evaluate("document.fonts.ready")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
-    expect(page.locator("article").first).to_have_id("relay")
+    expect(page.locator("article").first).to_have_id("changeloop")
     page.locator(".bio a[href='#relay']").click()
     expect(page.locator("#relay")).to_be_in_viewport()
     page.locator(".verdict button").first.click()
@@ -35,8 +35,8 @@ def test_layout(browser, url, width, height):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
 
     for kind, count, shows_relay, shows_data in [
-        ("mobile", 1, True, False), ("ai", 4, True, False),
-        ("software", 4, True, True), ("data", 2, False, True),
+        ("mobile", 1, True, False), ("ai", 7, True, False),
+        ("software", 7, True, True), ("data", 4, False, True),
     ]:
         page.locator(f"[data-filter={kind}]").click()
         expect(page.locator("article:visible")).to_have_count(count)
@@ -56,6 +56,27 @@ def test_layout(browser, url, width, height):
     expect(demo.locator("#sync")).to_contain_text("1 queued")
     demo.close()
 
+    # New reviewer demos: test actual interactions at each viewport.
+    with page.expect_popup() as pop:
+        page.locator("#changeloop a[href='changeloop/']").click()
+    shift = pop.value
+    shift.locator("label[for=k1]").click()
+    expect(shift.locator("#s1")).to_be_visible()
+    expect(shift.locator("#s1 .metrics")).to_contain_text("480")
+    assert shift.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    shift.close()
+    with page.expect_popup() as pop:
+        page.locator("#groundcheck a[href='groundcheck/']").click()
+    lab = pop.value
+    expect(lab.locator("#systems tr")).to_have_count(4)
+    expect(lab.locator("#stats")).to_contain_text("89 → 5")
+    lab.locator("#scenario").select_option("missing")
+    expect(lab.locator("#expected")).to_contain_text("unknown")
+    expect(lab.locator("#records")).to_contain_text("No evidence returned")
+    lab.locator("#next").click()
+    expect(lab.locator("#position")).to_contain_text("2 of 24")
+    assert lab.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    lab.close()
     page.locator("#cinepulse .shot").click()
     expect(page.locator("#viewer")).to_be_visible()
     page.locator("#magnify").click()

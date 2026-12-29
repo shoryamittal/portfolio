@@ -1,0 +1,24 @@
+name: GroundCheck reliability benchmark
+on:
+  push:
+    paths: ['groundcheck/**', 'public/groundcheck/**', '.github/workflows/groundcheck.yml']
+  pull_request:
+    paths: ['groundcheck/**', 'public/groundcheck/**', '.github/workflows/groundcheck.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r groundcheck/requirements.txt
+      - run: cd groundcheck && python -m unittest -v
+      - run: python groundcheck/benchmark.py --report-js /tmp/groundcheck-report.js
+      - run: python -c "import json,pathlib; parse=lambda p:json.loads(pathlib.Path(p).read_text().removeprefix('window.GROUNDCHECK=').strip().removesuffix(';')); a,b=map(parse,['public/groundcheck/report.js','/tmp/groundcheck-report.js']); assert a['split']==b['split'] and a['threshold']==b['threshold'] and a['metrics']==b['metrics'] and a['slices']==b['slices']"
