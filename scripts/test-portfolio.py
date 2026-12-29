@@ -36,12 +36,18 @@ def test_layout(browser, url, width, height):
 
     for kind, count, shows_relay, shows_data in [
         ("mobile", 1, True, False), ("ai", 7, True, False),
-        ("software", 7, True, True), ("data", 4, False, True),
+        ("software", 8, True, True), ("data", 4, False, True),
     ]:
         page.locator(f"[data-filter={kind}]").click()
         expect(page.locator("article:visible")).to_have_count(count)
         assert page.locator("#relay").is_visible() == shows_relay
         assert page.locator("#analytics").is_visible() == shows_data
+    page.locator("[data-filter=all]").click()
+    page.locator("nav a[href='#technical']").click()
+    expect(page.locator(".tech-method")).to_have_count(8)
+    page.locator(".tech-method").nth(1).locator("summary").click()
+    expect(page.locator(".tech-method").nth(1)).to_have_attribute("open", "")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
     # Same hash, hidden card. Following the link must restore the target.
     page.locator(".bio a[href='#relay']").click()
     expect(page.locator("#relay")).to_be_in_viewport()
@@ -70,6 +76,9 @@ def test_layout(browser, url, width, height):
     lab = pop.value
     expect(lab.locator("#systems tr")).to_have_count(4)
     expect(lab.locator("#stats")).to_contain_text("89 → 5")
+    lab.locator("#threshold").press("End")
+    expect(lab.locator("#threshold-value")).to_have_text("0.95")
+    expect(lab.locator("#threshold-stats")).to_contain_text("calibration", ignore_case=True)
     lab.locator("#scenario").select_option("missing")
     expect(lab.locator("#expected")).to_contain_text("unknown")
     expect(lab.locator("#records")).to_contain_text("No evidence returned")

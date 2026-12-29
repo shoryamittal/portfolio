@@ -25,11 +25,13 @@ const pdf = readFileSync(resolve(publicDir, 'Shorya_Mittal_Resume.pdf'));
 assert.equal(pdf.subarray(0, 4).toString(), '%PDF', 'Invalid resume PDF');
 
 assert.ok(readFileSync(resolve(publicDir, 'Shorya-Mittal.pdf')).equals(pdf), 'Keep the legacy PDF link current');
-assert.equal([...html.matchAll(/<article\b/g)].length, 9);
-for (const id of ['relay','cinepulse','pitchviva','agrinex','sentinel','leads','changeloop','groundcheck','mentor']) {
+assert.equal([...html.matchAll(/<article\b/g)].length, 10);
+for (const id of ['relay','cinepulse','pitchviva','agrinex','sentinel','leads','changeloop','groundcheck','mentor','prism']) {
  assert.ok(html.includes('<article id="' + id + '"'), 'Missing project ' + id);
 }
 assert.match(html, /href="relay\/"/);
+assert.equal([...html.matchAll(/class="tech-method"/g)].length,8);
+assert.match(html,/id="technical"/);
 assert.ok(existsSync(resolve(publicDir,'relay/index.html')));
 for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
  const syntax = spawnSync(process.execPath, ['--check'], {input:script,encoding:'utf8'});
