@@ -1,0 +1,19 @@
+test_contract (test_benchmark.BenchmarkTests.test_contract) ... ok
+test_fit_is_real (test_benchmark.BenchmarkTests.test_fit_is_real) ... ok
+test_group_split (test_benchmark.BenchmarkTests.test_group_split) ... ok
+test_negatives (test_benchmark.BenchmarkTests.test_negatives) ... ok
+test_no_leakage (test_benchmark.BenchmarkTests.test_no_leakage) ... ok
+test_permutation_invariance (test_benchmark.BenchmarkTests.test_permutation_invariance) ... ok
+test_prediction_validation (test_benchmark.BenchmarkTests.test_prediction_validation) ... ok
+test_reproducibility (test_benchmark.BenchmarkTests.test_reproducibility) ... ok
+test_abi (test_audit.AuditTests.test_abi) ... ok
+test_always_unknown (test_audit.AuditTests.test_always_unknown) ... ok
+test_metrics (test_audit.AuditTests.test_metrics) ... ok
+test_permutation_reference (test_audit.AuditTests.test_permutation_reference) ... ok
+test_sensitivity (test_audit.AuditTests.test_sensitivity) ... ok
+test_split (test_audit.AuditTests.test_split) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.517s
+
+OK

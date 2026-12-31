@@ -22,3 +22,6 @@ jobs:
       - run: cd groundcheck && python -m unittest -v
       - run: python groundcheck/benchmark.py --report-js /tmp/groundcheck-report.js
       - run: python -c "import json,pathlib; parse=lambda p:json.loads(pathlib.Path(p).read_text().removeprefix('window.GROUNDCHECK=').strip().removesuffix(';')); a,b=map(parse,['public/groundcheck/report.js','/tmp/groundcheck-report.js']); assert a['split']==b['split'] and a['threshold']==b['threshold'] and a['metrics']==b['metrics'] and a['slices']==b['slices']"
+
+      - run: cd groundcheck/audit && python -m unittest -v test_benchmark.py test_audit.py && python audit.py
+      - run: node groundcheck/audit/test_dashboard.js
