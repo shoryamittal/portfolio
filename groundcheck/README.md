@@ -1,6 +1,22 @@
-# GroundCheck Lab — evidence reliability and selective prediction
+# GroundCheck Lab — selective evidence reliability
 
-An AI-assisted engineering prototype for a simple but consequential problem: a claim is not established just because some record appears to match. This offline experiment is an extension of the portfolio's Relay review story: Relay gives a human reviewer an offline queue; GroundCheck tests automated decisions against a specified evidence contract.
+**A reproducible research prototype asking when an automated claim should be supported, challenged or left unanswered.** AI-assisted engineering and additional audit; synthetic data only. No LLM inference, production safety claim or external validation.
+
+[Explore the interactive research dashboard](../public/groundcheck/index.html) · [Technical audit (PDF)](../public/groundcheck/GroundCheck-audit.pdf) · [Raw results (CSV)](audit/audit_summary.csv) · [Audit source and reproducibility](audit/README.md)
+
+## Findings at a glance
+
+| System | Accuracy | Decisive coverage | False supports / 216 | Support precision | Answerable recall |
+|---|---:|---:|---:|---:|---:|
+| Always unknown | 55.6% | 0.0% | 0 | — | 0.0% |
+| First-record heuristic | 39.8% | 88.9% | 89 | 25.8% | 64.6% |
+| TF-IDF + logistic regression | 63.4% | 50.0% | 34 | 40.4% | 42.7% |
+| Calibrated abstention | 60.2% | 13.4% | 5 | 44.4% | 15.6% |
+| Reference contract (oracle) | 100.0% | 44.4% | 0 | 100.0% | 100.0% |
+
+**Interpretation.** Thresholding the learned classifier cut false supports from 34 to 5 at a substantial utility cost (50.0% to 13.4% coverage). Four of nine support predictions were correct. The always-unknown control demonstrates why a lower false-support rate cannot be interpreted alone.
+
+**Robustness.** An additional AI-assisted reproducibility audit reproduced all published baseline metrics, tested five fresh same-generator seeds using the original fit and 0.60 threshold, and reversed input evidence order. One fresh seed exceeded the nominal 5% false-support target (13/216); 20/216 selective decisions changed with record reversal. 14 unit tests passed. The reference contract is a sanity check, not an independent learned competitor. The new audit is not claimed as prior independent applicant research.
 
 ## Reproduce
 
@@ -13,6 +29,17 @@ cd groundcheck && python -m unittest -v
 ```
 
 Open `public/groundcheck/index.html` in a browser or serve `public/` with `python -m http.server 8080 --directory public`.
+
+## Reproduce the additional audit
+
+```sh
+cd groundcheck/audit
+python -m pip install -r requirements.txt
+python audit.py
+python -m unittest -v test_benchmark.py test_audit.py
+```
+
+Python 3.12.16 and scikit-learn 1.8.0 were used for the recorded audit. All outputs and original source blob IDs are in `audit/`.
 
 ## Design and methodology
 

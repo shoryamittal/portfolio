@@ -1,0 +1,473 @@
+{
+  "seed": 173,
+  "split": {
+    "train": 648,
+    "calibration": 216,
+    "test": 216
+  },
+  "groups": {
+    "train": 72,
+    "calibration": 24,
+    "test": 24
+  },
+  "threshold": 0.6,
+  "metrics": {
+    "naive": {
+      "n": 216,
+      "correct": 86,
+      "accuracy": 0.3981,
+      "coverage": 0.8889,
+      "false_supports": 89,
+      "false_support_rate": 0.412,
+      "selective_error_rate": 0.6771,
+      "confusion": {
+        "supported": {
+          "supported": 31,
+          "refuted": 17,
+          "unknown": 0
+        },
+        "refuted": {
+          "supported": 17,
+          "refuted": 31,
+          "unknown": 0
+        },
+        "unknown": {
+          "supported": 72,
+          "refuted": 24,
+          "unknown": 24
+        }
+      }
+    },
+    "learned": {
+      "n": 216,
+      "correct": 137,
+      "accuracy": 0.6343,
+      "coverage": 0.5,
+      "false_supports": 34,
+      "false_support_rate": 0.1574,
+      "selective_error_rate": 0.6204,
+      "confusion": {
+        "supported": {
+          "supported": 23,
+          "refuted": 22,
+          "unknown": 3
+        },
+        "refuted": {
+          "supported": 21,
+          "refuted": 18,
+          "unknown": 9
+        },
+        "unknown": {
+          "supported": 13,
+          "refuted": 11,
+          "unknown": 96
+        }
+      }
+    },
+    "selective": {
+      "n": 216,
+      "correct": 130,
+      "accuracy": 0.6019,
+      "coverage": 0.1343,
+      "false_supports": 5,
+      "false_support_rate": 0.0231,
+      "selective_error_rate": 0.4828,
+      "confusion": {
+        "supported": {
+          "supported": 4,
+          "refuted": 5,
+          "unknown": 39
+        },
+        "refuted": {
+          "supported": 4,
+          "refuted": 11,
+          "unknown": 33
+        },
+        "unknown": {
+          "supported": 1,
+          "refuted": 4,
+          "unknown": 115
+        }
+      }
+    },
+    "reference": {
+      "n": 216,
+      "correct": 216,
+      "accuracy": 1,
+      "coverage": 0.4444,
+      "false_supports": 0,
+      "false_support_rate": 0,
+      "selective_error_rate": 0,
+      "confusion": {
+        "supported": {
+          "supported": 48,
+          "refuted": 0,
+          "unknown": 0
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 48,
+          "unknown": 0
+        },
+        "unknown": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 120
+        }
+      }
+    }
+  },
+  "calibration": [
+    {
+      "threshold": 0.35,
+      "n": 216,
+      "correct": 128,
+      "accuracy": 0.5926,
+      "coverage": 0.5,
+      "false_supports": 39,
+      "false_support_rate": 0.1806,
+      "selective_error_rate": 0.6574,
+      "confusion": {
+        "supported": {
+          "supported": 20,
+          "refuted": 19,
+          "unknown": 9
+        },
+        "refuted": {
+          "supported": 23,
+          "refuted": 17,
+          "unknown": 8
+        },
+        "unknown": {
+          "supported": 16,
+          "refuted": 13,
+          "unknown": 91
+        }
+      }
+    },
+    {
+      "threshold": 0.4,
+      "n": 216,
+      "correct": 130,
+      "accuracy": 0.6019,
+      "coverage": 0.4722,
+      "false_supports": 35,
+      "false_support_rate": 0.162,
+      "selective_error_rate": 0.6471,
+      "confusion": {
+        "supported": {
+          "supported": 19,
+          "refuted": 19,
+          "unknown": 10
+        },
+        "refuted": {
+          "supported": 21,
+          "refuted": 17,
+          "unknown": 10
+        },
+        "unknown": {
+          "supported": 14,
+          "refuted": 12,
+          "unknown": 94
+        }
+      }
+    },
+    {
+      "threshold": 0.45,
+      "n": 216,
+      "correct": 133,
+      "accuracy": 0.6157,
+      "coverage": 0.3796,
+      "false_supports": 28,
+      "false_support_rate": 0.1296,
+      "selective_error_rate": 0.6098,
+      "confusion": {
+        "supported": {
+          "supported": 16,
+          "refuted": 13,
+          "unknown": 19
+        },
+        "refuted": {
+          "supported": 18,
+          "refuted": 16,
+          "unknown": 14
+        },
+        "unknown": {
+          "supported": 10,
+          "refuted": 9,
+          "unknown": 101
+        }
+      }
+    },
+    {
+      "threshold": 0.5,
+      "n": 216,
+      "correct": 134,
+      "accuracy": 0.6204,
+      "coverage": 0.3102,
+      "false_supports": 23,
+      "false_support_rate": 0.1065,
+      "selective_error_rate": 0.6119,
+      "confusion": {
+        "supported": {
+          "supported": 14,
+          "refuted": 12,
+          "unknown": 22
+        },
+        "refuted": {
+          "supported": 17,
+          "refuted": 12,
+          "unknown": 19
+        },
+        "unknown": {
+          "supported": 6,
+          "refuted": 6,
+          "unknown": 108
+        }
+      }
+    },
+    {
+      "threshold": 0.55,
+      "n": 216,
+      "correct": 130,
+      "accuracy": 0.6019,
+      "coverage": 0.213,
+      "false_supports": 13,
+      "false_support_rate": 0.0602,
+      "selective_error_rate": 0.587,
+      "confusion": {
+        "supported": {
+          "supported": 12,
+          "refuted": 10,
+          "unknown": 26
+        },
+        "refuted": {
+          "supported": 8,
+          "refuted": 7,
+          "unknown": 33
+        },
+        "unknown": {
+          "supported": 5,
+          "refuted": 4,
+          "unknown": 111
+        }
+      }
+    },
+    {
+      "threshold": 0.6,
+      "n": 216,
+      "correct": 127,
+      "accuracy": 0.588,
+      "coverage": 0.1481,
+      "false_supports": 8,
+      "false_support_rate": 0.037,
+      "selective_error_rate": 0.5938,
+      "confusion": {
+        "supported": {
+          "supported": 10,
+          "refuted": 8,
+          "unknown": 30
+        },
+        "refuted": {
+          "supported": 5,
+          "refuted": 3,
+          "unknown": 40
+        },
+        "unknown": {
+          "supported": 3,
+          "refuted": 3,
+          "unknown": 114
+        }
+      }
+    },
+    {
+      "threshold": 0.65,
+      "n": 216,
+      "correct": 126,
+      "accuracy": 0.5833,
+      "coverage": 0.0926,
+      "false_supports": 5,
+      "false_support_rate": 0.0231,
+      "selective_error_rate": 0.55,
+      "confusion": {
+        "supported": {
+          "supported": 7,
+          "refuted": 5,
+          "unknown": 36
+        },
+        "refuted": {
+          "supported": 3,
+          "refuted": 2,
+          "unknown": 43
+        },
+        "unknown": {
+          "supported": 2,
+          "refuted": 1,
+          "unknown": 117
+        }
+      }
+    },
+    {
+      "threshold": 0.7,
+      "n": 216,
+      "correct": 123,
+      "accuracy": 0.5694,
+      "coverage": 0.0602,
+      "false_supports": 3,
+      "false_support_rate": 0.0139,
+      "selective_error_rate": 0.6154,
+      "confusion": {
+        "supported": {
+          "supported": 4,
+          "refuted": 4,
+          "unknown": 40
+        },
+        "refuted": {
+          "supported": 2,
+          "refuted": 1,
+          "unknown": 45
+        },
+        "unknown": {
+          "supported": 1,
+          "refuted": 1,
+          "unknown": 118
+        }
+      }
+    },
+    {
+      "threshold": 0.75,
+      "n": 216,
+      "correct": 119,
+      "accuracy": 0.5509,
+      "coverage": 0.0139,
+      "false_supports": 1,
+      "false_support_rate": 0.0046,
+      "selective_error_rate": 1,
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "refuted": 1,
+          "unknown": 47
+        },
+        "refuted": {
+          "supported": 1,
+          "refuted": 0,
+          "unknown": 47
+        },
+        "unknown": {
+          "supported": 0,
+          "refuted": 1,
+          "unknown": 119
+        }
+      }
+    },
+    {
+      "threshold": 0.8,
+      "n": 216,
+      "correct": 119,
+      "accuracy": 0.5509,
+      "coverage": 0.0046,
+      "false_supports": 0,
+      "false_support_rate": 0,
+      "selective_error_rate": 1,
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "unknown": {
+          "supported": 0,
+          "refuted": 1,
+          "unknown": 119
+        }
+      }
+    },
+    {
+      "threshold": 0.85,
+      "n": 216,
+      "correct": 120,
+      "accuracy": 0.5556,
+      "coverage": 0,
+      "false_supports": 0,
+      "false_support_rate": 0,
+      "selective_error_rate": null,
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "unknown": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 120
+        }
+      }
+    },
+    {
+      "threshold": 0.9,
+      "n": 216,
+      "correct": 120,
+      "accuracy": 0.5556,
+      "coverage": 0,
+      "false_supports": 0,
+      "false_support_rate": 0,
+      "selective_error_rate": null,
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "unknown": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 120
+        }
+      }
+    },
+    {
+      "threshold": 0.95,
+      "n": 216,
+      "correct": 120,
+      "accuracy": 0.5556,
+      "coverage": 0,
+      "false_supports": 0,
+      "false_support_rate": 0,
+      "selective_error_rate": null,
+      "confusion": {
+        "supported": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 48
+        },
+        "unknown": {
+          "supported": 0,
+          "refuted": 0,
+          "unknown": 120
+        }
+      }
+    }
+  ]
+}
